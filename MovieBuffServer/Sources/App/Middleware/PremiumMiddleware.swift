@@ -9,7 +9,7 @@ struct PremiumMiddleware: AsyncMiddleware {
         guard user.isPremium else {
             throw Abort(
                 .paymentRequired,
-                reason: "This feature requires a Movie Buff premium subscription."
+                reason: "This feature requires a ROLL.CALL premium subscription."
             )
         }
         return try await next.respond(to: request)

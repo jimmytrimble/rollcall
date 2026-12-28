@@ -894,7 +894,7 @@ struct InviteFriendsCard: View {
 
     private var shareText: String? {
         referral.map {
-            "Join me on Movie Buff 🍿 Use invite code \($0.code) when you sign up and we both get a week of Premium!"
+            "Join me on ROLL.CALL 🍿 Use invite code \($0.code) when you sign up and we both get a week of Premium!"
         }
     }
 
@@ -1247,8 +1247,12 @@ struct AccountSettingsView: View {
                             }
                         }
                         .pickerStyle(.segmented)
-                        Text("Choose how Movie Buff looks. System follows your device setting.")
+                        Text("Choose how ROLL.CALL looks. System follows your device setting.")
                             .font(.caption).foregroundStyle(Theme.textTertiary)
+                        #if os(iOS)
+                        fieldLabel("App icon")
+                        AppIconPicker()
+                        #endif
                     }
 
                     #if os(iOS)
@@ -1335,7 +1339,7 @@ struct AccountSettingsView: View {
 
                     HStack {
                         Spacer()
-                        Text("Movie Buff \(appVersion)")
+                        Text("ROLL.CALL \(appVersion)")
                             .font(.caption2)
                             .foregroundStyle(Theme.textTertiary)
                         Spacer()
@@ -1803,7 +1807,7 @@ struct WrappedShareCard: View {
                 }
             }
 
-            Text("Movie Buff")
+            Text("ROLL.CALL")
                 .font(.caption2.weight(.bold))
                 .foregroundStyle(Theme.textSecondary)
         }
@@ -1834,3 +1838,88 @@ struct WrappedShareCard: View {
         .frame(maxWidth: .infinity)
     }
 }
+
+#if os(iOS)
+
+// MARK: - App icon picker
+
+/// The app icons shipped in the asset catalog. The raw value is the asset name;
+/// `alternateName` is what gets passed to `setAlternateIconName` (nil = primary).
+private enum AppIconChoice: String, CaseIterable, Identifiable {
+    case obsidian = "AppIcon"
+    case gold = "AppIconGold"
+    case violet = "AppIconViolet"
+
+    var id: String { rawValue }
+    var alternateName: String? { self == .obsidian ? nil : rawValue }
+    var label: String {
+        switch self {
+        case .obsidian: return "Obsidian"
+        case .gold:     return "Gold"
+        case .violet:   return "Violet"
+        }
+    }
+}
+
+/// Lets the user swap between the ROLL.CALL R-mark icon variants.
+private struct AppIconPicker: View {
+    @State private var selected = UIApplication.shared.alternateIconName
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach(AppIconChoice.allCases) { choice in
+                Button { select(choice) } label: {
+                    VStack(spacing: 6) {
+                        swatch(for: choice)
+                            .frame(width: 54, height: 54)
+                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .stroke(isSelected(choice) ? Theme.gold : Theme.divider,
+                                            lineWidth: isSelected(choice) ? 2 : 1)
+                            )
+                        Text(choice.label)
+                            .font(.caption2.weight(isSelected(choice) ? .bold : .regular))
+                            .foregroundStyle(isSelected(choice) ? Theme.textPrimary : Theme.textSecondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(choice.label) app icon")
+                .accessibilityAddTraits(isSelected(choice) ? .isSelected : [])
+            }
+            Spacer()
+        }
+    }
+
+    private func isSelected(_ choice: AppIconChoice) -> Bool {
+        selected == choice.alternateName
+    }
+
+    private func select(_ choice: AppIconChoice) {
+        guard selected != choice.alternateName else { return }
+        guard UIApplication.shared.supportsAlternateIcons else {
+            Toasts.shared.show("This device doesn't support changing the app icon.", icon: "app.dashed")
+            return
+        }
+        UIApplication.shared.setAlternateIconName(choice.alternateName) { error in
+            Task { @MainActor in
+                if error == nil {
+                    selected = choice.alternateName
+                    Haptics.light()
+                } else {
+                    Toasts.shared.show("Couldn't change the app icon — try again.", icon: "app.dashed")
+                }
+            }
+        }
+    }
+
+    /// In-app preview swatch — downscaled copies of the real icon artwork
+    /// (app icon assets themselves can't be loaded as UIImages).
+    private func swatch(for choice: AppIconChoice) -> some View {
+        Image("AppIconPreview\(choice.label)")
+            .resizable()
+            .scaledToFill()
+    }
+}
+
+#endif

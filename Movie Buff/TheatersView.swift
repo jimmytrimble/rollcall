@@ -319,9 +319,9 @@ private struct CommunityRow: View {
             Spacer()
             if community.isMember {
                 Text("Joined")
-                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.textSecondary)
+                    .font(.caption.weight(.semibold)).foregroundStyle(Theme.violet)
                     .padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(Theme.fill, in: Capsule())
+                    .background(Theme.violet.opacity(0.14), in: Capsule())
             } else {
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
                     .foregroundStyle(Theme.textTertiary)
@@ -357,7 +357,7 @@ private struct CommunityProposalRow: View {
                 HStack(spacing: 8) {
                     ProgressView(value: Double(min(proposal.votes, proposal.required)),
                                  total: Double(max(1, proposal.required)))
-                        .tint(Theme.gold)
+                        .tint(Theme.violet)
                         .frame(maxWidth: 80)
                     Text("\(proposal.votes)/\(proposal.required) · by \(proposal.creatorName)")
                         .font(.system(size: 10)).foregroundStyle(Theme.textTertiary)
@@ -381,10 +381,10 @@ private struct CommunityProposalRow: View {
                     Text(proposal.iVoted ? "Voted" : "Vote")
                 }
                 .font(.caption2.weight(.bold))
-                .foregroundStyle(proposal.iVoted ? Theme.gold : Theme.onAccent)
+                .foregroundStyle(proposal.iVoted ? Theme.violet : Theme.onAccent)
                 .frame(width: 52, height: 46)
                 .background(proposal.iVoted
-                            ? AnyShapeStyle(Theme.gold.opacity(0.14))
+                            ? AnyShapeStyle(Theme.violet.opacity(0.14))
                             : AnyShapeStyle(Theme.accentGradient),
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
@@ -651,7 +651,7 @@ struct TheatersMarquee: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("NEVER WATCH ALONE")
                     .font(.caption2.weight(.heavy)).tracking(2)
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(Theme.violet)
                 Text("Find your people")
                     .font(.system(.title2, design: .rounded).weight(.black))
                     .foregroundStyle(.white)
@@ -671,13 +671,11 @@ struct TheatersMarquee: View {
     private var backdrop: some View {
         if backdropURLs.isEmpty {
             ZStack {
-                LinearGradient(colors: [Color(red: 0.13, green: 0.09, blue: 0.02),
-                                        Color(red: 0.05, green: 0.03, blue: 0.01)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Theme.heroGradient
                 ForEach(0..<5, id: \.self) { i in
                     Image(systemName: i.isMultiple(of: 2) ? "theatermasks.fill" : "sparkles")
                         .font(.system(size: [32, 20, 26, 18, 24][i]))
-                        .foregroundStyle(Theme.gold.opacity(0.22))
+                        .foregroundStyle((i.isMultiple(of: 2) ? Theme.violet : Theme.gold).opacity(0.28))
                         .offset(x: [-125, -45, 25, 90, 140][i],
                                 y: [-26, 32, -40, 18, -8][i] + (drift ? [5, -7, 6, -5, 7][i] : 0))
                 }
@@ -699,7 +697,7 @@ struct TheatersMarquee: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
-                .background(Color.black)
+                .background(Theme.heroGradient)
             }
         }
     }

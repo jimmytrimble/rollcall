@@ -18,9 +18,9 @@ extension Color {
 /// dark mode is unchanged; light values are tuned for the new light appearance.
 /// Prefer these over raw `.white`/`.black` so screens render correctly in both themes.
 enum Theme {
-    // MARK: Brand accent (gold in both themes)
-    static let gold = Color(red: 0.94, green: 0.72, blue: 0.10)
-    static let goldSoft = Color(red: 0.78, green: 0.58, blue: 0.08)
+    // MARK: Brand accent — Cinematic Gold #E8B84B (primary identity, both themes)
+    static let gold = Color(red: 0.91, green: 0.72, blue: 0.29)
+    static let goldSoft = Color(red: 0.76, green: 0.58, blue: 0.20)
     static let accent = gold
     /// Foreground for content sitting on top of the accent (always dark).
     static let onAccent = Color.black
@@ -28,18 +28,37 @@ enum Theme {
         colors: [gold, goldSoft], startPoint: .topLeading, endPoint: .bottomTrailing
     )
 
-    // MARK: Surfaces
+    // MARK: Secondary identity — Cosmic Violet #8B5CF6
+    // The social/discovery layer (communities, live rooms, friend activity) wears
+    // violet so it reads distinctly from the gold movie-browsing accents.
+    static let violet = Color(red: 0.545, green: 0.361, blue: 0.965)
+    static let violetSoft = Color(red: 0.42, green: 0.27, blue: 0.78)
+    /// Foreground for content sitting on top of the violet accent.
+    static let onViolet = Color.white
+    static let violetGradient = LinearGradient(
+        colors: [violet, violetSoft], startPoint: .topLeading, endPoint: .bottomTrailing
+    )
+    /// Immersive hero backdrop: cosmic violet easing into midnight — pair with
+    /// gold labels/CTAs on top.
+    static let heroGradient = LinearGradient(
+        colors: [Color(red: 0.22, green: 0.14, blue: 0.42),
+                 Color(red: 0.078, green: 0.078, blue: 0.122),
+                 Color(red: 0.035, green: 0.035, blue: 0.059)],
+        startPoint: .topLeading, endPoint: .bottom
+    )
+
+    // MARK: Surfaces (dark = Obsidian #09090F / Midnight #14141F / Card #1D1D2B)
     static let background = Color.dynamic(
         light: Color(red: 0.98, green: 0.98, blue: 0.99),
-        dark:  Color(red: 0.03, green: 0.03, blue: 0.03)
+        dark:  Color(red: 0.035, green: 0.035, blue: 0.059)
     )
     static let surface = Color.dynamic(
         light: Color.white,
-        dark:  Color(red: 0.11, green: 0.10, blue: 0.10)
+        dark:  Color(red: 0.078, green: 0.078, blue: 0.122)
     )
     static let surfaceElevated = Color.dynamic(
         light: Color(red: 0.95, green: 0.95, blue: 0.96),
-        dark:  Color(red: 0.16, green: 0.15, blue: 0.15)
+        dark:  Color(red: 0.114, green: 0.114, blue: 0.169)
     )
 
     // MARK: Text
@@ -72,9 +91,9 @@ enum Theme {
     static let backgroundGradient = LinearGradient(
         colors: [
             Color.dynamic(light: Color(red: 1, green: 1, blue: 1),
-                          dark: Color(red: 0.06, green: 0.05, blue: 0.05)),
+                          dark: Color(red: 0.067, green: 0.067, blue: 0.106)),
             Color.dynamic(light: Color(red: 0.96, green: 0.96, blue: 0.97),
-                          dark: Color(red: 0.02, green: 0.02, blue: 0.02))
+                          dark: Color(red: 0.027, green: 0.027, blue: 0.047))
         ],
         startPoint: .top, endPoint: .bottom
     )
@@ -447,10 +466,11 @@ struct BrowseView: View {
                 }
             }
             ToolbarItem(placement: .principal) {
-                Image("MovieBuffClear")
+                Image("RollCallWordmark")
                     .resizable()
                     .scaledToFit()
-                    .frame(height: 100)
+                    .frame(height: 24)
+                    .accessibilityLabel("ROLL.CALL")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 ProfileToolbarButton()
@@ -813,7 +833,7 @@ private struct FeedCarousel: View {
                                 .font(.caption2.weight(.bold))
                         }
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(Theme.violet)
                     }
                     .buttonStyle(.plain)
                 }
@@ -903,7 +923,7 @@ private struct FriendActivityBadge: View {
                 }
                 Text(text)
                     .font(.caption2.weight(.semibold))
-                    .foregroundStyle(Theme.gold)
+                    .foregroundStyle(Theme.violet)
                     .lineLimit(1)
             }
         }
@@ -911,12 +931,12 @@ private struct FriendActivityBadge: View {
 
     private var genericDot: some View {
         Circle()
-            .fill(Theme.accentGradient)
+            .fill(Theme.violetGradient)
             .frame(width: 15, height: 15)
             .overlay(
                 Image(systemName: "person.fill")
                     .font(.system(size: 7, weight: .bold))
-                    .foregroundStyle(Theme.onAccent)
+                    .foregroundStyle(Theme.onViolet)
             )
             .overlay(Circle().stroke(Theme.background, lineWidth: 1.5))
     }
@@ -1291,7 +1311,7 @@ struct SavedView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 8) {
-                    Image("MovieBuffIcon")
+                    Image("RollCallMark")
                         .resizable()
                         .scaledToFit()
                         .frame(height: 22)
@@ -1348,7 +1368,7 @@ struct SavedView: View {
     @ViewBuilder
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Image("MovieBuffIcon")
+            Image("RollCallMark")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 96, height: 96)

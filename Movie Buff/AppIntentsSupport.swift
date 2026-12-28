@@ -10,22 +10,22 @@ enum IntentAuth {
     static func ensureSignedIn() async throws {
         if await APIClient.shared.currentAuthToken() != nil { return }
         guard let token = KeychainHelper.read(key: "auth_token") else {
-            throw MovieBuffIntentError.notSignedIn
+            throw RollCallIntentError.notSignedIn
         }
         await APIClient.shared.setAuthToken(token)
     }
 }
 
-enum MovieBuffIntentError: Error, CustomLocalizedStringResourceConvertible {
+enum RollCallIntentError: Error, CustomLocalizedStringResourceConvertible {
     case notSignedIn
     case notFound(String)
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .notSignedIn:
-            return "You'll need to sign in to Movie Buff first."
+            return "You'll need to sign in to ROLL.CALL first."
         case .notFound(let query):
-            return "Couldn't find “\(query)” on Movie Buff."
+            return "Couldn't find “\(query)” on ROLL.CALL."
         }
     }
 }
@@ -35,7 +35,7 @@ enum MovieBuffIntentError: Error, CustomLocalizedStringResourceConvertible {
 struct AddToWatchlistIntent: AppIntent {
     static let title: LocalizedStringResource = "Add to Watchlist"
     static let description = IntentDescription(
-        "Searches Movie Buff and saves the best match to your watchlist.",
+        "Searches ROLL.CALL and saves the best match to your watchlist.",
         categoryName: "Watchlist"
     )
     static let supportedModes: IntentModes = .background
@@ -50,7 +50,7 @@ struct AddToWatchlistIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         try await IntentAuth.ensureSignedIn()
         guard let match = try await Self.searchTopMatch(movieTitle) else {
-            throw MovieBuffIntentError.notFound(movieTitle)
+            throw RollCallIntentError.notFound(movieTitle)
         }
         try await Self.save(match)
         let yearSuffix = match.year.map { " (\($0))" } ?? ""
@@ -79,7 +79,7 @@ struct AddToWatchlistIntent: AppIntent {
 struct OpenMovieIntent: AppIntent {
     static let title: LocalizedStringResource = "Open Movie"
     static let description = IntentDescription(
-        "Finds a movie or show and opens it in Movie Buff.",
+        "Finds a movie or show and opens it in ROLL.CALL.",
         categoryName: "Browse"
     )
     static let supportedModes: IntentModes = .foreground
@@ -88,14 +88,14 @@ struct OpenMovieIntent: AppIntent {
     var movieTitle: String
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Open \(\.$movieTitle) in Movie Buff")
+        Summary("Open \(\.$movieTitle) in ROLL.CALL")
     }
 
     func perform() async throws -> some IntentResult & OpensIntent {
         try await IntentAuth.ensureSignedIn()
         guard let match = try await Self.searchTopMatch(movieTitle),
-              let url = URL(string: "moviebuff://movie/\(match.imdbID)") else {
-            throw MovieBuffIntentError.notFound(movieTitle)
+              let url = URL(string: "rollcall://movie/\(match.imdbID)") else {
+            throw RollCallIntentError.notFound(movieTitle)
         }
         return .result(opensIntent: OpenURLIntent(url))
     }
@@ -108,7 +108,7 @@ struct OpenMovieIntent: AppIntent {
 
 // MARK: - App Shortcuts (Siri / Spotlight)
 
-struct MovieBuffShortcuts: AppShortcutsProvider {
+struct RollCallShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: AddToWatchlistIntent(),
@@ -145,7 +145,7 @@ enum SpotlightIndexer {
         let items = movies.map { movie in
             let attributes = CSSearchableItemAttributeSet(contentType: .content)
             attributes.title = movie.title
-            attributes.contentDescription = [movie.year, "On your Movie Buff watchlist"]
+            attributes.contentDescription = [movie.year, "On your ROLL.CALL watchlist"]
                 .compactMap { $0 }
                 .joined(separator: " · ")
             attributes.keywords = ["movie", "show", "watchlist"]

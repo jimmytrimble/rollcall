@@ -76,7 +76,7 @@ struct CharacterClueResolver {
         config.timeoutIntervalForRequest = 8
         config.timeoutIntervalForResource = 12
         // Wikimedia asks API clients for a descriptive agent; keep it generic.
-        config.httpAdditionalHeaders = ["User-Agent": "MovieBuffApp/1.0 (share extension)"]
+        config.httpAdditionalHeaders = ["User-Agent": "RollCallApp/1.0 (share extension)"]
         return URLSession(configuration: config)
     }()
 

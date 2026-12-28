@@ -5,7 +5,7 @@ import LiveKit
 /// One participant tile in an audio room.
 struct RoomSpeaker: Identifiable, Equatable {
     let id: String
-    /// The Movie Buff user ID (LiveKit identity), used for moderation and reports.
+    /// The ROLL.CALL user ID (LiveKit identity), used for moderation and reports.
     let userID: UUID?
     let name: String
     let isSpeaking: Bool

@@ -310,7 +310,7 @@ nonisolated struct UserDTO: Codable, Identifiable, Hashable {
     var displayLabel: String {
         if let name = displayName, !name.isEmpty { return name }
         if let email, !email.isEmpty { return email }
-        return "Movie Buff member"
+        return "ROLL.CALL member"
     }
 }
 

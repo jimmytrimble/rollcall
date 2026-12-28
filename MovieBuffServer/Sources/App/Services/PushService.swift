@@ -209,7 +209,7 @@ enum PushService {
         let plural = unreadCount == 1 ? "" : "s"
         await sendGeneric(
             to: recipientID,
-            title: "Movie Buff",
+            title: "ROLL.CALL",
             subtitle: nil,
             body: "You have \(unreadCount) new update\(plural) waiting for you.",
             payload: EngagementPayload(type: "community_digest"),

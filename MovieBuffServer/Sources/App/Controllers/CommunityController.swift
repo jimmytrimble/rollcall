@@ -168,9 +168,23 @@ struct CommunityController: RouteCollection {
             }
         }
 
+        // Seeded (official) communities launch owner-less: the first person to
+        // join becomes the owner — the de facto moderator who can customize
+        // rooms, milestones, and the board. User-created communities already
+        // get their owner at goLive, so this never fires for them.
+        var role: CommunityRole = .member
+        if community.isOfficial {
+            let ownerCount = try await CommunityMembership.query(on: req.db)
+                .filter(\.$community.$id == community.requireID())
+                .filter(\.$role == CommunityRole.owner.rawValue)
+                .count()
+            if ownerCount == 0 { role = .owner }
+        }
+
         let membership = CommunityMembership(
             communityID: try community.requireID(),
-            userID: userID
+            userID: userID,
+            role: role
         )
         try await membership.save(on: req.db)
         community.memberCount += 1
@@ -334,7 +348,7 @@ struct CommunityController: RouteCollection {
                 description: proposal.description,
                 category: proposal.category,
                 coverColorHex: proposal.coverColorHex,
-                creatorName: proposal.createdBy?.displayName ?? "A movie buff",
+                creatorName: proposal.createdBy?.displayName ?? "A ROLL.CALL member",
                 votes: counts[id] ?? 0,
                 required: max(1, proposal.requiredToGoLive),
                 iVoted: mine.contains(id),
@@ -389,7 +403,7 @@ struct CommunityController: RouteCollection {
             description: community.description,
             category: community.category,
             coverColorHex: community.coverColorHex,
-            creatorName: community.createdBy?.displayName ?? "A movie buff",
+            creatorName: community.createdBy?.displayName ?? "A ROLL.CALL member",
             votes: votes.count,
             required: max(1, community.requiredToGoLive),
             iVoted: votes.contains { $0.$user.id == userID },

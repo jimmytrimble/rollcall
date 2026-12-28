@@ -15,10 +15,11 @@ final class DeepLinkRouter {
 
     private(set) var pendingRoute: Route?
 
-    /// Parses a `moviebuff://` URL and records where to send the user.
-    /// Recognizes `moviebuff://premium` and `moviebuff://signin`.
+    /// Parses a `rollcall://` URL (or the legacy `moviebuff://`) and records
+    /// where to send the user. Recognizes `rollcall://premium` and `rollcall://signin`.
     func handle(_ url: URL) {
-        guard url.scheme?.lowercased() == "moviebuff" else { return }
+        guard let scheme = url.scheme?.lowercased(),
+              scheme == "rollcall" || scheme == "moviebuff" else { return }
 
         // The destination is carried in the host (moviebuff://premium) with the
         // first path component as a fallback (moviebuff:///premium).

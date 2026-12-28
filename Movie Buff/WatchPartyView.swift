@@ -153,7 +153,7 @@ private struct PartyMarqueeCard: View {
                 backdrop
                     .frame(height: 148)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
-                LinearGradient(colors: [.clear, .black.opacity(0.72)],
+                LinearGradient(colors: [.clear, Color(red: 0.05, green: 0.04, blue: 0.10).opacity(0.88)],
                                startPoint: .top, endPoint: .bottom)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
                 VStack(alignment: .leading, spacing: 3) {
@@ -196,11 +196,9 @@ private struct PartyMarqueeCard: View {
     @ViewBuilder
     private var backdrop: some View {
         if posterURLs.isEmpty {
-            // No decks yet — a dark stage with floating gold accents.
+            // No decks yet — a violet-to-midnight stage with floating gold accents.
             ZStack {
-                LinearGradient(colors: [Color(red: 0.14, green: 0.10, blue: 0.02),
-                                        Color(red: 0.05, green: 0.04, blue: 0.01)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Theme.heroGradient
                 ForEach(0..<5, id: \.self) { i in
                     Image(systemName: i.isMultiple(of: 2) ? "popcorn.fill" : "sparkles")
                         .font(.system(size: [34, 22, 28, 18, 24][i]))
@@ -226,7 +224,7 @@ private struct PartyMarqueeCard: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
-                .background(Color.black)
+                .background(Theme.heroGradient)
             }
         }
     }

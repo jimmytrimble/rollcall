@@ -564,7 +564,7 @@ private struct CommentRow: View {
     private var authorName: String {
         if comment.isMine { return "You" }
         if let name = comment.author.displayName, !name.isEmpty { return name }
-        return "Movie Buff user"
+        return "ROLL.CALL user"
     }
 
     private var relativeTime: String {

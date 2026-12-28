@@ -318,7 +318,7 @@ struct FriendsView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 8) {
-                    Image("MovieBuffIcon")
+                    Image("RollCallMark")
                         .resizable()
                         .scaledToFit()
                         .frame(height: 22)

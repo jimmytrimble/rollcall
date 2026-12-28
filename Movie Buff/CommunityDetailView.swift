@@ -464,9 +464,9 @@ struct CommunityDetailView: View {
                         Button { startJoin(room) } label: {
                             HStack(spacing: 12) {
                                 ZStack {
-                                    Circle().fill(Theme.accentGradient).frame(width: 40, height: 40)
+                                    Circle().fill(Theme.violetGradient).frame(width: 40, height: 40)
                                     Image(systemName: "waveform")
-                                        .font(.headline).foregroundStyle(Theme.onAccent)
+                                        .font(.headline).foregroundStyle(Theme.onViolet)
                                         .symbolEffect(.variableColor.iterative, options: .repeating)
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
@@ -476,7 +476,7 @@ struct CommunityDetailView: View {
                                 }
                                 Spacer()
                                 Label("LIVE", systemImage: "dot.radiowaves.left.and.right")
-                                    .font(.caption2.weight(.bold)).foregroundStyle(Theme.accent)
+                                    .font(.caption2.weight(.bold)).foregroundStyle(Theme.violet)
                             }
                             .padding(12)
                             .cardStyle(cornerRadius: 14)
@@ -554,9 +554,9 @@ struct CommunityDetailView: View {
         NavigationLink(value: CommunityChatRoute(community: current)) {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(Theme.accentGradient).frame(width: 44, height: 44)
+                    Circle().fill(Theme.violetGradient).frame(width: 44, height: 44)
                     Image(systemName: "bubble.left.and.bubble.right.fill")
-                        .font(.headline).foregroundStyle(Theme.onAccent)
+                        .font(.headline).foregroundStyle(Theme.onViolet)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Community chat")
@@ -570,13 +570,13 @@ struct CommunityDetailView: View {
             }
             .padding(14)
             .background(
-                LinearGradient(colors: [Theme.gold.opacity(0.14), Theme.surface],
+                LinearGradient(colors: [Theme.violet.opacity(0.14), Theme.surface],
                                startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 14, style: .continuous)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(Theme.gold.opacity(0.35), lineWidth: 1)
+                    .stroke(Theme.violet.opacity(0.35), lineWidth: 1)
             )
         }
         .buttonStyle(.plain)
@@ -587,9 +587,9 @@ struct CommunityDetailView: View {
         NavigationLink(value: CommunityBoardRoute(community: current)) {
             HStack(spacing: 12) {
                 ZStack {
-                    Circle().fill(Theme.gold.opacity(0.14)).frame(width: 44, height: 44)
+                    Circle().fill(Theme.violet.opacity(0.14)).frame(width: 44, height: 44)
                     Image(systemName: "newspaper.fill")
-                        .font(.headline).foregroundStyle(Theme.gold)
+                        .font(.headline).foregroundStyle(Theme.violet)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Community board")
@@ -1158,7 +1158,7 @@ struct PremiereEventRow: View {
                 if event.isLive {
                     Label("HAPPENING NOW", systemImage: "dot.radiowaves.left.and.right")
                         .font(.caption2.weight(.heavy))
-                        .foregroundStyle(Theme.gold)
+                        .foregroundStyle(Theme.violet)
                 } else {
                     Text(event.startsAt.formatted(.dateTime.weekday(.wide).month(.abbreviated).day().hour().minute()))
                         .font(.caption.weight(.semibold))
@@ -1187,12 +1187,12 @@ struct PremiereEventRow: View {
         }
         .padding(10)
         .background(
-            event.isLive ? AnyShapeStyle(Theme.gold.opacity(0.10)) : AnyShapeStyle(Theme.surface),
+            event.isLive ? AnyShapeStyle(Theme.violet.opacity(0.10)) : AnyShapeStyle(Theme.surface),
             in: RoundedRectangle(cornerRadius: 12)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12)
-                .stroke(event.isLive ? Theme.gold.opacity(0.5) : Theme.divider, lineWidth: 1)
+                .stroke(event.isLive ? Theme.violet.opacity(0.5) : Theme.divider, lineWidth: 1)
         )
         .contextMenu {
             if onCancel != nil {

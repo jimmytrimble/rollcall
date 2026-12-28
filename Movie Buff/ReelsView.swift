@@ -136,7 +136,7 @@ struct ReelsView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            Image("MovieBuffIcon")
+            Image("RollCallMark")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: 96, height: 96)

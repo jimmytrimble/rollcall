@@ -349,7 +349,7 @@ final class ShareModel {
     /// Opens the host app (optionally deep-linking to the paywall) so the user
     /// can sign in or subscribe, then dismisses the extension.
     func openApp(path: String) {
-        if let url = URL(string: "moviebuff://\(path)") {
+        if let url = URL(string: "rollcall://\(path)") {
             extensionContext?.open(url)
         }
         finish()
@@ -645,7 +645,7 @@ struct ShareRootView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Add to Movie Buff")
+                .navigationTitle("Add to ROLL.CALL")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -697,8 +697,8 @@ struct ShareRootView: View {
             UpsellView(
                 icon: "person.crop.circle",
                 title: "Sign in to save",
-                message: "Sign in to Movie Buff, then share a post to add movies to your list.",
-                actionTitle: "Open Movie Buff",
+                message: "Sign in to ROLL.CALL, then share a post to add movies to your list.",
+                actionTitle: "Open ROLL.CALL",
                 action: { model.openApp(path: "signin") },
                 dismiss: { model.cancel() }
             )
@@ -706,7 +706,7 @@ struct ShareRootView: View {
             UpsellView(
                 icon: "sparkles",
                 title: "Save movies from anywhere",
-                message: "Movie Buff Premium spots the movies in any post — captions or screenshots — and saves them to your list in one tap.",
+                message: "ROLL.CALL Premium spots the movies in any post — captions or screenshots — and saves them to your list in one tap.",
                 actionTitle: "See Premium",
                 action: { model.openApp(path: "premium") },
                 dismiss: { model.cancel() }

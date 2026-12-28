@@ -7,7 +7,7 @@ import AppKit
 #endif
 
 /// A SharePlay activity that gets everyone on a FaceTime call onto the same title in the
-/// same streaming app. Movie Buff can't control another app's player, so once everyone
+/// same streaming app. ROLL.CALL can't control another app's player, so once everyone
 /// is on the title, the streaming app's own SharePlay keeps playback in sync.
 nonisolated struct WatchTogetherActivity: GroupActivity {
     static let activityIdentifier = "JJ.Movie-Buff.watch-together"

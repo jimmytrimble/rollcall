@@ -38,7 +38,7 @@ struct SubscriptionController: RouteCollection {
         let productID = transaction.productId ?? body.productID
         guard Self.knownProductIDs.contains(productID) else {
             req.logger.warning("Subscription verify rejected: unknown product \(productID)")
-            throw Abort(.badRequest, reason: "That purchase doesn't match a Movie Buff subscription.")
+            throw Abort(.badRequest, reason: "That purchase doesn't match a ROLL.CALL subscription.")
         }
 
         // A purchase belongs to exactly one account: if another user already
@@ -51,7 +51,7 @@ struct SubscriptionController: RouteCollection {
                 .filter(\.$id != userID)
                 .first()
             if alreadyClaimed != nil {
-                throw Abort(.conflict, reason: "This subscription is already linked to another Movie Buff account.")
+                throw Abort(.conflict, reason: "This subscription is already linked to another ROLL.CALL account.")
             }
         }
 

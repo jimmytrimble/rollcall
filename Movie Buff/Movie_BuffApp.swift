@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct Movie_BuffApp: App {
+struct RollCallApp: App {
     #if os(iOS)
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif

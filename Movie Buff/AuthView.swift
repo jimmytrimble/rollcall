@@ -1,24 +1,17 @@
 import SwiftUI
 
-/// The "Movie Buff" wordmark styled like a cinema "Now Showing" marquee title —
-/// a heavy serif in white with a soft, warm gold glow.
-struct MovieBuffTitle: View {
-    var fontSize: CGFloat = 46
+/// The ROLL.CALL wordmark (white in dark mode, ink in light mode, gold dot in
+/// both — the asset catalog swaps variants automatically).
+struct RollCallTitle: View {
+    var height: CGFloat = 40
 
     var body: some View {
-        Text("Movie Buff")
-            .font(.system(size: fontSize, weight: .black, design: .serif))
-            .foregroundStyle(Theme.textPrimary)
-            .tracking(0.5)
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            // Layered gold shadows create a soft marquee bloom; the dark shadow
-            // keeps it legible over the hero image.
-            .shadow(color: Theme.gold.opacity(0.6), radius: 10)
-            .shadow(color: Theme.gold.opacity(0.35), radius: 22)
-            .shadow(color: .black.opacity(0.55), radius: 4, y: 3)
-            .padding(.vertical, 8)
+        Image("RollCallWordmark")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
             .frame(maxWidth: .infinity)
+            .accessibilityLabel("ROLL.CALL")
     }
 }
 
@@ -35,6 +28,7 @@ struct AuthView: View {
     @State private var confirmPassword = ""
     @State private var inviteCode = ""
     @State private var showingResetSheet = false
+    @State private var showPassword = false
 
     private var passwordTooShort: Bool { !password.isEmpty && password.count < 8 }
     private var passwordMismatch: Bool {
@@ -62,12 +56,13 @@ struct AuthView: View {
     var body: some View {
         ZStack(alignment: .top) {
             Theme.background.ignoresSafeArea()
+            cornerGlows
             heroBackground
 
             ScrollView {
                 VStack(spacing: 22) {
                     hero
-                        .padding(.top, 104)
+                        .padding(.top, 176)
                     fields
                     if let error = auth.errorMessage {
                         Label(error, systemImage: "exclamationmark.circle")
@@ -97,46 +92,51 @@ struct AuthView: View {
 
     // MARK: - Hero
 
-    /// Cinema photo pinned to the top, fading into the dark background.
-    /// The photo is an overlay on a flexible `Color.clear` so its (oversized,
-    /// scaledToFill) intrinsic width can't widen the layout and push the form
-    /// past the screen edges.
+    /// The branded theater hero (screen, R mark, wordmark, tagline, gold arc)
+    /// pinned to the top edge, blending into the dark background below.
     private var heroBackground: some View {
         VStack(spacing: 0) {
-            Color.clear
-                .frame(height: 420)
-                .overlay {
-                    Image("TheaterBackground")
-                        .resizable()
-                        .scaledToFill()
-                }
-                .clipped()
+            Image("RollCallAuthHero")
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity)
                 .overlay(
                     LinearGradient(
-                        colors: [Theme.background.opacity(0.3),
-                                 Theme.background.opacity(0.75),
-                                 Theme.background],
+                        stops: [
+                            .init(color: .clear, location: 0),
+                            .init(color: .clear, location: 0.55),
+                            .init(color: Theme.background.opacity(0.6), location: 0.85),
+                            .init(color: Theme.background, location: 1)
+                        ],
                         startPoint: .top, endPoint: .bottom
                     )
                 )
-                .overlay(Theme.background.opacity(0.2))
             Spacer()
         }
-        .ignoresSafeArea(edges: .top)
+        .accessibilityLabel("ROLL.CALL — your people, your picks")
+    }
+
+    /// Soft gold/violet light spills in the bottom corners, echoing the brand art.
+    private var cornerGlows: some View {
+        ZStack {
+            RadialGradient(colors: [Theme.violet.opacity(0.30), .clear],
+                           center: .bottomTrailing, startRadius: 0, endRadius: 340)
+            RadialGradient(colors: [Theme.gold.opacity(0.22), .clear],
+                           center: .bottomLeading, startRadius: 0, endRadius: 340)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 
     private var hero: some View {
-        VStack(spacing: 10) {
-            MovieBuffTitle(fontSize: 46)
-            VStack(spacing: 6) {
-                Text(isRegistering ? "JOIN THE SHOW" : "WELCOME BACK")
-                    .font(.marqueeLabel)
-                    .tracking(4)
-                    .foregroundStyle(Theme.gold)
-                Text(isRegistering ? "Create your account" : "Sign in to continue")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(Theme.textPrimary)
-            }
+        VStack(spacing: 8) {
+            Text(isRegistering ? "JOIN THE SHOW" : "WELCOME BACK")
+                .font(.footnote.weight(.heavy))
+                .tracking(5)
+                .foregroundStyle(Theme.gold)
+            Text(isRegistering ? "Create your account" : "Sign in to continue")
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Theme.textPrimary)
         }
         .frame(maxWidth: .infinity)
     }
@@ -193,8 +193,26 @@ struct AuthView: View {
             }
 
             inputRow(icon: "lock.fill", error: passwordTooShort) {
-                SecureField("", text: $password, prompt: fieldPrompt("Password"))
-                    .textContentType(isRegistering ? .newPassword : .password)
+                Group {
+                    if showPassword {
+                        TextField("", text: $password, prompt: fieldPrompt("Password"))
+                            .textContentType(isRegistering ? .newPassword : .password)
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                            .autocorrectionDisabled()
+                    } else {
+                        SecureField("", text: $password, prompt: fieldPrompt("Password"))
+                            .textContentType(isRegistering ? .newPassword : .password)
+                    }
+                }
+                Button { showPassword.toggle() } label: {
+                    Image(systemName: showPassword ? "eye.slash.fill" : "eye.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textTertiary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(showPassword ? "Hide password" : "Show password")
             }
             if passwordTooShort {
                 hint("Password must be at least 8 characters.")
@@ -239,13 +257,14 @@ struct AuthView: View {
                     .font(.headline)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 16)
+            .padding(.vertical, 17)
             .background(
                 LinearGradient(colors: [Theme.gold, Theme.goldSoft],
                                startPoint: .leading, endPoint: .trailing),
                 in: Capsule()
             )
             .foregroundStyle(Theme.onAccent)
+            .shadow(color: Theme.gold.opacity(canSubmit ? 0.35 : 0), radius: 14, y: 5)
             .opacity(canSubmit ? 1 : 0.45)
         }
         .disabled(!canSubmit || auth.isLoading)
@@ -260,12 +279,12 @@ struct AuthView: View {
                 Text(isRegistering
                      ? "Already have an account? Sign in"
                      : "New here? Create an account")
-                    .font(.subheadline.weight(.medium))
+                    .font(.body.weight(.bold))
                     .foregroundStyle(Theme.gold)
             }
             if !isRegistering {
                 Button("Forgot password?") { showingResetSheet = true }
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             }
         }
@@ -282,15 +301,19 @@ struct AuthView: View {
             Button {
                 auth.continueAsGuest()
             } label: {
-                Text("Continue as Guest")
-                    .font(.headline)
-                    .foregroundStyle(Theme.textPrimary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
-                    .background(Theme.fill, in: Capsule())
-                    .overlay(
-                        Capsule().stroke(Theme.divider, lineWidth: 1)
-                    )
+                HStack(spacing: 10) {
+                    Image(systemName: "person.2.fill")
+                        .foregroundStyle(Theme.violet)
+                    Text("Continue as Guest")
+                }
+                .font(.headline)
+                .foregroundStyle(Theme.textPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 17)
+                .background(Theme.fill, in: Capsule())
+                .overlay(
+                    Capsule().stroke(Theme.divider, lineWidth: 1)
+                )
             }
         }
         .padding(.top, 4)
@@ -329,11 +352,11 @@ struct AuthView: View {
                 .foregroundStyle(Theme.textPrimary)
                 .tint(Theme.gold)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 15)
-        .background(Theme.fill, in: RoundedRectangle(cornerRadius: 14))
+        .padding(.horizontal, 18)
+        .padding(.vertical, 17)
+        .background(Theme.fill, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
                 .stroke(error ? Color.orange.opacity(0.6) : Theme.divider, lineWidth: 1)
         )
     }
@@ -367,4 +390,10 @@ struct AuthView: View {
             )
         }
     }
+}
+
+#Preview("Sign in") {
+    AuthView()
+        .environment(AuthStore())
+        .preferredColorScheme(.dark)
 }

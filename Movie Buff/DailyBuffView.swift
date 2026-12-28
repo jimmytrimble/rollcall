@@ -328,7 +328,7 @@ struct DailyBuffGameView: View {
             Text("A Premium perk")
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
-            Text("Replaying past puzzles is part of Movie Buff Premium.")
+            Text("Replaying past puzzles is part of ROLL.CALL Premium.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
@@ -878,7 +878,7 @@ struct DailyBuffGameView: View {
         let outcome = game.won
             ? "Got it in \(game.attemptsUsed) guess\(game.attemptsUsed == 1 ? "" : "es")!"
             : "It got away."
-        return "The Daily Buff #\(game.number) 🎬\n\(squares(game))\n\(outcome) Can you beat me? movie buff"
+        return "The Daily Buff #\(game.number) 🎬\n\(squares(game))\n\(outcome) Can you beat me? ROLL.CALL"
     }
 
     private func shareLabel() -> some View {
@@ -1086,7 +1086,7 @@ private struct DailyBuffShareCard: View {
                     .font(.headline)
                     .foregroundStyle(.white.opacity(0.85))
             }
-            Text("movie buff")
+            Text("ROLL.CALL")
                 .font(.caption.weight(.heavy))
                 .foregroundStyle(Theme.gold.opacity(0.8))
         }

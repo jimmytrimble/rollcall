@@ -83,9 +83,9 @@ enum ShareAPIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notSignedIn:
-            return "Sign in to Movie Buff first, then try sharing again."
+            return "Sign in to ROLL.CALL first, then try sharing again."
         case .premiumRequired:
-            return "Saving movies requires a Movie Buff premium subscription."
+            return "Saving movies requires a ROLL.CALL premium subscription."
         case .server(let message):
             return message
         }

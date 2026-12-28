@@ -71,7 +71,7 @@ struct DiscoverView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 8) {
-                    Image(systemName: "sparkles").foregroundStyle(Theme.accent)
+                    Image(systemName: "sparkles").foregroundStyle(Theme.violet)
                     Text("Find").font(.sectionTitle).foregroundStyle(Theme.textPrimary)
                 }
             }

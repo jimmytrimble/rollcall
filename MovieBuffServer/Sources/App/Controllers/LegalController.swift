@@ -5,7 +5,7 @@ import Vapor
 /// NOT DONE: the Privacy/Terms copy is generic — it names no legal entity or
 /// governing-law jurisdiction. Have it reviewed and fill those in before launch.
 struct LegalController: RouteCollection {
-    static let appName = "Movie Buff"
+    static let appName = "ROLL.CALL"
     static let contactEmail = "jamiel@swiftlybuilt.net"
     static let lastUpdated = "December 1, 2026"
 

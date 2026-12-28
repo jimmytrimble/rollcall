@@ -11,6 +11,7 @@
 			<string>JJ.Movie-Buff</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
+				<string>rollcall</string>
 				<string>moviebuff</string>
 			</array>
 		</dict>

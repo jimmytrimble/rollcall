@@ -7,7 +7,7 @@ struct PaywallView: View {
     @Environment(SubscriptionStore.self) private var subscriptions
 
     /// Reason line shown at the top — lets callers customize (e.g. "Sign in to save movies").
-    var reason: String = "Unlock the full Movie Buff experience."
+    var reason: String = "Unlock the full ROLL.CALL experience."
 
     /// Annual is pre-selected — better value for the user and higher LTV for us.
     @State private var selectedPlan: PremiumProduct = .annual

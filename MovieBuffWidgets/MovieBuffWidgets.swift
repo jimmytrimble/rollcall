@@ -148,7 +148,7 @@ struct PremiereWidgetView: View {
                         .font(.caption2)
                 }
             } else {
-                Text("Movie Buff").font(.headline)
+                Text("ROLL.CALL").font(.headline)
                 Text("RSVP to a premiere night to see it here.")
                     .font(.caption2)
             }
