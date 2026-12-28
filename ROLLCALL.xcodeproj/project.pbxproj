@@ -72,9 +72,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		41110DDC30126A7700B53591 /* Movie Buff.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Movie Buff.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		41110DEB30126A7900B53591 /* Movie BuffTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Movie BuffTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
-		41110DF530126A7900B53591 /* Movie BuffUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Movie BuffUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		41110DDC30126A7700B53591 /* ROLLCALL.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ROLLCALL.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		41110DEB30126A7900B53591 /* ROLLCALLTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ROLLCALLTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ROLLCALLUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		41110E54301672C000B53591 /* MovieBuffServer */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MovieBuffServer; sourceTree = "<group>"; };
 		41110E68304605A100B53591 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MovieBuffWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -222,9 +222,9 @@
 		41110DDD30126A7700B53591 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				41110DDC30126A7700B53591 /* Movie Buff.app */,
-				41110DEB30126A7900B53591 /* Movie BuffTests.xctest */,
-				41110DF530126A7900B53591 /* Movie BuffUITests.xctest */,
+				41110DDC30126A7700B53591 /* ROLLCALL.app */,
+				41110DEB30126A7900B53591 /* ROLLCALLTests.xctest */,
+				41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */,
 				417DDAE130774F30001B4C14 /* ShareExtension.appex */,
 				4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */,
 				4135527530DE07C0004400D6 /* SaveActionExtension.appex */,
@@ -246,9 +246,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		41110DDB30126A7700B53591 /* Movie Buff */ = {
+		41110DDB30126A7700B53591 /* ROLLCALL */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 41110DFF30126A7900B53591 /* Build configuration list for PBXNativeTarget "Movie Buff" */;
+			buildConfigurationList = 41110DFF30126A7900B53591 /* Build configuration list for PBXNativeTarget "ROLLCALL" */;
 			buildPhases = (
 				41110DD830126A7700B53591 /* Sources */,
 				41110DD930126A7700B53591 /* Frameworks */,
@@ -265,17 +265,17 @@
 			fileSystemSynchronizedGroups = (
 				41110DDE30126A7700B53591 /* Movie Buff */,
 			);
-			name = "Movie Buff";
+			name = ROLLCALL;
 			packageProductDependencies = (
 				4135523430CF966C004400D6 /* LiveKit */,
 			);
 			productName = "Movie Buff";
-			productReference = 41110DDC30126A7700B53591 /* Movie Buff.app */;
+			productReference = 41110DDC30126A7700B53591 /* ROLLCALL.app */;
 			productType = "com.apple.product-type.application";
 		};
-		41110DEA30126A7900B53591 /* Movie BuffTests */ = {
+		41110DEA30126A7900B53591 /* ROLLCALLTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 41110E0230126A7900B53591 /* Build configuration list for PBXNativeTarget "Movie BuffTests" */;
+			buildConfigurationList = 41110E0230126A7900B53591 /* Build configuration list for PBXNativeTarget "ROLLCALLTests" */;
 			buildPhases = (
 				41110DE730126A7900B53591 /* Sources */,
 				41110DE830126A7900B53591 /* Frameworks */,
@@ -289,16 +289,16 @@
 			fileSystemSynchronizedGroups = (
 				41110DEE30126A7900B53591 /* Movie BuffTests */,
 			);
-			name = "Movie BuffTests";
+			name = ROLLCALLTests;
 			packageProductDependencies = (
 			);
 			productName = "Movie BuffTests";
-			productReference = 41110DEB30126A7900B53591 /* Movie BuffTests.xctest */;
+			productReference = 41110DEB30126A7900B53591 /* ROLLCALLTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		41110DF430126A7900B53591 /* Movie BuffUITests */ = {
+		41110DF430126A7900B53591 /* ROLLCALLUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 41110E0530126A7900B53591 /* Build configuration list for PBXNativeTarget "Movie BuffUITests" */;
+			buildConfigurationList = 41110E0530126A7900B53591 /* Build configuration list for PBXNativeTarget "ROLLCALLUITests" */;
 			buildPhases = (
 				41110DF130126A7900B53591 /* Sources */,
 				41110DF230126A7900B53591 /* Frameworks */,
@@ -312,11 +312,11 @@
 			fileSystemSynchronizedGroups = (
 				41110DF830126A7900B53591 /* Movie BuffUITests */,
 			);
-			name = "Movie BuffUITests";
+			name = ROLLCALLUITests;
 			packageProductDependencies = (
 			);
 			productName = "Movie BuffUITests";
-			productReference = 41110DF530126A7900B53591 /* Movie BuffUITests.xctest */;
+			productReference = 41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		4135524D30D70D51004400D6 /* MovieBuffWidgetsExtension */ = {
@@ -417,7 +417,7 @@
 					};
 				};
 			};
-			buildConfigurationList = 41110DD730126A7700B53591 /* Build configuration list for PBXProject "Movie Buff" */;
+			buildConfigurationList = 41110DD730126A7700B53591 /* Build configuration list for PBXProject "ROLLCALL" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -434,9 +434,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				41110DDB30126A7700B53591 /* Movie Buff */,
-				41110DEA30126A7900B53591 /* Movie BuffTests */,
-				41110DF430126A7900B53591 /* Movie BuffUITests */,
+				41110DDB30126A7700B53591 /* ROLLCALL */,
+				41110DEA30126A7900B53591 /* ROLLCALLTests */,
+				41110DF430126A7900B53591 /* ROLLCALLUITests */,
 				417DDAE030774F30001B4C14 /* ShareExtension */,
 				4135524D30D70D51004400D6 /* MovieBuffWidgetsExtension */,
 				4135527430DE07C0004400D6 /* SaveActionExtension */,
@@ -537,12 +537,12 @@
 /* Begin PBXTargetDependency section */
 		41110DED30126A7900B53591 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 41110DDB30126A7700B53591 /* Movie Buff */;
+			target = 41110DDB30126A7700B53591 /* ROLLCALL */;
 			targetProxy = 41110DEC30126A7900B53591 /* PBXContainerItemProxy */;
 		};
 		41110DF730126A7900B53591 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 41110DDB30126A7700B53591 /* Movie Buff */;
+			target = 41110DDB30126A7700B53591 /* ROLLCALL */;
 			targetProxy = 41110DF630126A7900B53591 /* PBXContainerItemProxy */;
 		};
 		4135525C30D70D52004400D6 /* PBXTargetDependency */ = {
@@ -685,7 +685,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CODE_SIGN_ENTITLEMENTS = "Movie Buff/Movie Buff.entitlements";
+				CODE_SIGN_ENTITLEMENTS = "Movie Buff/ROLLCALL.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = G4MXLY4M44;
@@ -734,7 +734,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CODE_SIGN_ENTITLEMENTS = "Movie Buff/Movie Buff.entitlements";
+				CODE_SIGN_ENTITLEMENTS = "Movie Buff/ROLLCALL.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = G4MXLY4M44;
@@ -798,7 +798,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Movie Buff.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Movie Buff";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ROLLCALL.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ROLLCALL";
 				XROS_DEPLOYMENT_TARGET = 26.5;
 			};
 			name = Debug;
@@ -824,7 +824,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Movie Buff.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Movie Buff";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ROLLCALL.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ROLLCALL";
 				XROS_DEPLOYMENT_TARGET = 26.5;
 			};
 			name = Release;
@@ -1098,7 +1098,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		41110DD730126A7700B53591 /* Build configuration list for PBXProject "Movie Buff" */ = {
+		41110DD730126A7700B53591 /* Build configuration list for PBXProject "ROLLCALL" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				41110DFD30126A7900B53591 /* Debug */,
@@ -1107,7 +1107,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		41110DFF30126A7900B53591 /* Build configuration list for PBXNativeTarget "Movie Buff" */ = {
+		41110DFF30126A7900B53591 /* Build configuration list for PBXNativeTarget "ROLLCALL" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				41110E0030126A7900B53591 /* Debug */,
@@ -1116,7 +1116,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		41110E0230126A7900B53591 /* Build configuration list for PBXNativeTarget "Movie BuffTests" */ = {
+		41110E0230126A7900B53591 /* Build configuration list for PBXNativeTarget "ROLLCALLTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				41110E0330126A7900B53591 /* Debug */,
@@ -1125,7 +1125,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		41110E0530126A7900B53591 /* Build configuration list for PBXNativeTarget "Movie BuffUITests" */ = {
+		41110E0530126A7900B53591 /* Build configuration list for PBXNativeTarget "ROLLCALLUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				41110E0630126A7900B53591 /* Debug */,
