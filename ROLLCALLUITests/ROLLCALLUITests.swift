@@ -1,43 +1,84 @@
 //
-//  Movie_BuffUITests.swift
+//  ROLLCALLUITests.swift
 //  ROLLCALLUITests
 //
-//  Created by Jamiel Trimble II on 7/23/26.
+//  Smoke tests for the app's main surfaces: launch, the five tabs, the
+//  Browse header, and a check that the old brand name is gone.
 //
 
 import XCTest
 
 final class ROLLCALLUITests: XCTestCase {
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    private var app: XCUIApplication!
 
-        // In UI tests it is usually best to stop immediately when a failure occurs.
+    @MainActor
+    override func setUp() async throws {
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    @MainActor
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
+        app = XCUIApplication()
         app.launch()
+        enterAppIfNeeded()
+    }
 
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
+    /// A fresh install lands on the sign-in screen; continue as a guest so the
+    /// tests exercise the main app. An already signed-in install skips this.
+    @MainActor
+    private func enterAppIfNeeded() {
+        let guestButton = app.buttons["Continue as Guest"]
+        if guestButton.waitForExistence(timeout: 8) {
+            guestButton.tap()
+        }
     }
 
     @MainActor
-    func testLaunchPerformance() throws {
-        // This measures how long it takes to launch your application.
-        measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
+    private func tab(_ name: String) -> XCUIElement {
+        app.tabBars.buttons[name]
+    }
+
+    // MARK: - Launch & navigation
+
+    @MainActor
+    func testLaunchShowsAllFiveTabs() throws {
+        XCTAssertTrue(tab("Browse").waitForExistence(timeout: 15), "The tab bar never appeared")
+        for name in ["Browse", "Theaters", "Reels", "Party", "Find"] {
+            XCTAssertTrue(tab(name).exists, "Missing tab: \(name)")
+        }
+    }
+
+    @MainActor
+    func testEveryTabOpens() throws {
+        XCTAssertTrue(tab("Browse").waitForExistence(timeout: 15))
+        for name in ["Theaters", "Reels", "Party", "Find", "Browse"] {
+            tab(name).tap()
+            XCTAssertTrue(tab(name).isSelected, "\(name) did not become the selected tab")
+        }
+    }
+
+    // MARK: - Browse
+
+    @MainActor
+    func testBrowseShowsTheWordmark() throws {
+        XCTAssertTrue(tab("Browse").waitForExistence(timeout: 15))
+        tab("Browse").tap()
+        XCTAssertTrue(
+            app.images["ROLL.CALL"].waitForExistence(timeout: 5),
+            "The ROLL.CALL wordmark is missing from the Browse header"
+        )
+    }
+
+    // MARK: - Brand
+
+    /// The old name must not appear anywhere on the main screens.
+    @MainActor
+    func testOldBrandNameIsGone() throws {
+        XCTAssertTrue(tab("Browse").waitForExistence(timeout: 15))
+        let oldBrand = NSPredicate(format: "label CONTAINS[c] 'Movie Buff' OR label CONTAINS[c] 'Daily Buff'")
+        for name in ["Browse", "Theaters", "Party", "Find"] {
+            tab(name).tap()
+            XCTAssertEqual(
+                app.descendants(matching: .any).matching(oldBrand).count, 0,
+                "Old brand name is still visible on the \(name) tab"
+            )
         }
     }
 }

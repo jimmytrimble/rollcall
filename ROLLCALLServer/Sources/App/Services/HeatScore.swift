@@ -1,6 +1,6 @@
 import Foundation
 
-/// Hot & Cold closeness scoring for The Daily Buff: how "warm" a guessed
+/// Hot & Cold closeness scoring for The Daily Roll: how "warm" a guessed
 /// movie is relative to the secret answer, 0–100, from metadata only —
 /// deterministic, free, and identical for every player.
 ///

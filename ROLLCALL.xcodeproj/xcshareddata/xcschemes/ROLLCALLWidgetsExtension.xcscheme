@@ -17,7 +17,8 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "4135524D30D70D51004400D6"
-               BuildableName = "MovieBuffWidgetsExtension.appex"
+               BuildableName = "ROLLCALLWidgetsExtension.appex"
+               BlueprintName = "ROLLCALLWidgetsExtension"
                ReferencedContainer = "container:ROLLCALL.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>

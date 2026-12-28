@@ -17,7 +17,11 @@ and save the movies it mentions to their list, without leaving the host app.
    against OMDB for real imdbIDs + posters.
 6. The user confirms, and the selection is saved (`POST /me/movies/batch`).
 
-## Files (already in this folder)
+## Files
+
+The Swift sources live in `ExtensionShared/` (project root) and are compiled into
+**both** the `ShareExtension` and `SaveActionExtension` targets — one copy, two
+target memberships. New shared files need both targets ticked in the File inspector.
 
 - `ShareViewController.swift` — principal class + SwiftUI UI (review list, upsell,
   status screens).

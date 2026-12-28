@@ -8,10 +8,24 @@
 
 /* Begin PBXBuildFile section */
 		41110E69304605A100B53591 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 41110E68304605A100B53591 /* StoreKit.framework */; };
+		4118ABF630E2EE4A00AE7803 /* CharacterClueResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABEF30E2EE4A00AE7803 /* CharacterClueResolver.swift */; };
+		4118ABF730E2EE4A00AE7803 /* LinkMetadataFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF030E2EE4A00AE7803 /* LinkMetadataFetcher.swift */; };
+		4118ABF830E2EE4A00AE7803 /* ShareAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF130E2EE4A00AE7803 /* ShareAPI.swift */; };
+		4118ABF930E2EE4A00AE7803 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF230E2EE4A00AE7803 /* ShareViewController.swift */; };
+		4118ABFA30E2EE4A00AE7803 /* StillIdentifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF330E2EE4A00AE7803 /* StillIdentifier.swift */; };
+		4118ABFB30E2EE4A00AE7803 /* TitleExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF430E2EE4A00AE7803 /* TitleExtractor.swift */; };
+		4118ABFC30E2EE4A00AE7803 /* VideoAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF530E2EE4A00AE7803 /* VideoAnalyzer.swift */; };
+		4118ABFE30E2F18B00AE7803 /* ShareAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF130E2EE4A00AE7803 /* ShareAPI.swift */; };
+		4118ABFF30E2F18B00AE7803 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF230E2EE4A00AE7803 /* ShareViewController.swift */; };
+		4118AC0030E2F18B00AE7803 /* VideoAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF530E2EE4A00AE7803 /* VideoAnalyzer.swift */; };
+		4118AC0130E2F18B00AE7803 /* LinkMetadataFetcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF030E2EE4A00AE7803 /* LinkMetadataFetcher.swift */; };
+		4118AC0230E2F18B00AE7803 /* CharacterClueResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABEF30E2EE4A00AE7803 /* CharacterClueResolver.swift */; };
+		4118AC0330E2F18B00AE7803 /* StillIdentifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF330E2EE4A00AE7803 /* StillIdentifier.swift */; };
+		4118AC0430E2F18B00AE7803 /* TitleExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4118ABF430E2EE4A00AE7803 /* TitleExtractor.swift */; };
 		4135523530CF966C004400D6 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = 4135523430CF966C004400D6 /* LiveKit */; };
 		4135525030D70D51004400D6 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4135524F30D70D51004400D6 /* WidgetKit.framework */; };
 		4135525230D70D51004400D6 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4135525130D70D51004400D6 /* SwiftUI.framework */; };
-		4135525D30D70D52004400D6 /* MovieBuffWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4135525D30D70D52004400D6 /* ROLLCALLWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4135524E30D70D51004400D6 /* ROLLCALLWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4135527730DE07C0004400D6 /* UniformTypeIdentifiers.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 4135527630DE07C0004400D6 /* UniformTypeIdentifiers.framework */; };
 		4135528330DE07C0004400D6 /* SaveActionExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4135527530DE07C0004400D6 /* SaveActionExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		417DDAEB30774F30001B4C14 /* ShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 417DDAE130774F30001B4C14 /* ShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -62,7 +76,7 @@
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				4135525D30D70D52004400D6 /* MovieBuffWidgetsExtension.appex in Embed Foundation Extensions */,
+				4135525D30D70D52004400D6 /* ROLLCALLWidgetsExtension.appex in Embed Foundation Extensions */,
 				417DDAEB30774F30001B4C14 /* ShareExtension.appex in Embed Foundation Extensions */,
 				4135528330DE07C0004400D6 /* SaveActionExtension.appex in Embed Foundation Extensions */,
 			);
@@ -76,8 +90,15 @@
 		41110DEB30126A7900B53591 /* ROLLCALLTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ROLLCALLTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ROLLCALLUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		41110E68304605A100B53591 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
+		4118ABEF30E2EE4A00AE7803 /* CharacterClueResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CharacterClueResolver.swift; sourceTree = "<group>"; };
+		4118ABF030E2EE4A00AE7803 /* LinkMetadataFetcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkMetadataFetcher.swift; sourceTree = "<group>"; };
+		4118ABF130E2EE4A00AE7803 /* ShareAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareAPI.swift; sourceTree = "<group>"; };
+		4118ABF230E2EE4A00AE7803 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		4118ABF330E2EE4A00AE7803 /* StillIdentifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StillIdentifier.swift; sourceTree = "<group>"; };
+		4118ABF430E2EE4A00AE7803 /* TitleExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleExtractor.swift; sourceTree = "<group>"; };
+		4118ABF530E2EE4A00AE7803 /* VideoAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoAnalyzer.swift; sourceTree = "<group>"; };
 		412559EB30E22DCE0013A7E5 /* ROLLCALLServer */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = ROLLCALLServer; sourceTree = "<group>"; };
-		4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MovieBuffWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		4135524E30D70D51004400D6 /* ROLLCALLWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ROLLCALLWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4135524F30D70D51004400D6 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		4135525130D70D51004400D6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
 		4135526230D70D62004400D6 /* ROLLCALLWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ROLLCALLWidgetsExtension.entitlements; sourceTree = "<group>"; };
@@ -87,12 +108,12 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		4135525E30D70D52004400D6 /* Exceptions for "ROLLCALLWidgets" folder in "MovieBuffWidgetsExtension" target */ = {
+		4135525E30D70D52004400D6 /* Exceptions for "ROLLCALLWidgets" folder in "ROLLCALLWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 4135524D30D70D51004400D6 /* MovieBuffWidgetsExtension */;
+			target = 4135524D30D70D51004400D6 /* ROLLCALLWidgetsExtension */;
 		};
 		4135528430DE07C0004400D6 /* Exceptions for "SaveActionExtension" folder in "SaveActionExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -129,7 +150,7 @@
 		4135525330D70D51004400D6 /* ROLLCALLWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				4135525E30D70D52004400D6 /* Exceptions for "ROLLCALLWidgets" folder in "MovieBuffWidgetsExtension" target */,
+				4135525E30D70D52004400D6 /* Exceptions for "ROLLCALLWidgets" folder in "ROLLCALLWidgetsExtension" target */,
 			);
 			path = ROLLCALLWidgets;
 			sourceTree = "<group>";
@@ -206,6 +227,7 @@
 		41110DD330126A7700B53591 = {
 			isa = PBXGroup;
 			children = (
+				4118ABFD30E2EEE000AE7803 /* ExtensionShared */,
 				4135526230D70D62004400D6 /* ROLLCALLWidgetsExtension.entitlements */,
 				41110DDE30126A7700B53591 /* ROLLCALL */,
 				41110DEE30126A7900B53591 /* ROLLCALLTests */,
@@ -226,7 +248,7 @@
 				41110DEB30126A7900B53591 /* ROLLCALLTests.xctest */,
 				41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */,
 				417DDAE130774F30001B4C14 /* ShareExtension.appex */,
-				4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */,
+				4135524E30D70D51004400D6 /* ROLLCALLWidgetsExtension.appex */,
 				4135527530DE07C0004400D6 /* SaveActionExtension.appex */,
 			);
 			name = Products;
@@ -241,6 +263,20 @@
 				4135527630DE07C0004400D6 /* UniformTypeIdentifiers.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		4118ABFD30E2EEE000AE7803 /* ExtensionShared */ = {
+			isa = PBXGroup;
+			children = (
+				4118ABEF30E2EE4A00AE7803 /* CharacterClueResolver.swift */,
+				4118ABF030E2EE4A00AE7803 /* LinkMetadataFetcher.swift */,
+				4118ABF230E2EE4A00AE7803 /* ShareViewController.swift */,
+				4118ABF330E2EE4A00AE7803 /* StillIdentifier.swift */,
+				4118ABF130E2EE4A00AE7803 /* ShareAPI.swift */,
+				4118ABF430E2EE4A00AE7803 /* TitleExtractor.swift */,
+				4118ABF530E2EE4A00AE7803 /* VideoAnalyzer.swift */,
+			);
+			path = ExtensionShared;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -319,9 +355,9 @@
 			productReference = 41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		4135524D30D70D51004400D6 /* MovieBuffWidgetsExtension */ = {
+		4135524D30D70D51004400D6 /* ROLLCALLWidgetsExtension */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4135525F30D70D52004400D6 /* Build configuration list for PBXNativeTarget "MovieBuffWidgetsExtension" */;
+			buildConfigurationList = 4135525F30D70D52004400D6 /* Build configuration list for PBXNativeTarget "ROLLCALLWidgetsExtension" */;
 			buildPhases = (
 				4135524A30D70D51004400D6 /* Sources */,
 				4135524B30D70D51004400D6 /* Frameworks */,
@@ -334,11 +370,11 @@
 			fileSystemSynchronizedGroups = (
 				4135525330D70D51004400D6 /* ROLLCALLWidgets */,
 			);
-			name = MovieBuffWidgetsExtension;
+			name = ROLLCALLWidgetsExtension;
 			packageProductDependencies = (
 			);
 			productName = MovieBuffWidgetsExtension;
-			productReference = 4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */;
+			productReference = 4135524E30D70D51004400D6 /* ROLLCALLWidgetsExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 		4135527430DE07C0004400D6 /* SaveActionExtension */ = {
@@ -438,7 +474,7 @@
 				41110DEA30126A7900B53591 /* ROLLCALLTests */,
 				41110DF430126A7900B53591 /* ROLLCALLUITests */,
 				417DDAE030774F30001B4C14 /* ShareExtension */,
-				4135524D30D70D51004400D6 /* MovieBuffWidgetsExtension */,
+				4135524D30D70D51004400D6 /* ROLLCALLWidgetsExtension */,
 				4135527430DE07C0004400D6 /* SaveActionExtension */,
 			);
 		};
@@ -522,6 +558,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4118ABFE30E2F18B00AE7803 /* ShareAPI.swift in Sources */,
+				4118ABFF30E2F18B00AE7803 /* ShareViewController.swift in Sources */,
+				4118AC0030E2F18B00AE7803 /* VideoAnalyzer.swift in Sources */,
+				4118AC0130E2F18B00AE7803 /* LinkMetadataFetcher.swift in Sources */,
+				4118AC0230E2F18B00AE7803 /* CharacterClueResolver.swift in Sources */,
+				4118AC0330E2F18B00AE7803 /* StillIdentifier.swift in Sources */,
+				4118AC0430E2F18B00AE7803 /* TitleExtractor.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -529,6 +572,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4118ABF630E2EE4A00AE7803 /* CharacterClueResolver.swift in Sources */,
+				4118ABF730E2EE4A00AE7803 /* LinkMetadataFetcher.swift in Sources */,
+				4118ABF830E2EE4A00AE7803 /* ShareAPI.swift in Sources */,
+				4118ABF930E2EE4A00AE7803 /* ShareViewController.swift in Sources */,
+				4118ABFA30E2EE4A00AE7803 /* StillIdentifier.swift in Sources */,
+				4118ABFB30E2EE4A00AE7803 /* TitleExtractor.swift in Sources */,
+				4118ABFC30E2EE4A00AE7803 /* VideoAnalyzer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -547,7 +597,7 @@
 		};
 		4135525C30D70D52004400D6 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 4135524D30D70D51004400D6 /* MovieBuffWidgetsExtension */;
+			target = 4135524D30D70D51004400D6 /* ROLLCALLWidgetsExtension */;
 			targetProxy = 4135525B30D70D52004400D6 /* PBXContainerItemProxy */;
 		};
 		4135528230DE07C0004400D6 /* PBXTargetDependency */ = {
@@ -841,6 +891,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "JJ.Movie-BuffUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE = "";
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
@@ -849,7 +900,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
-				TEST_TARGET_NAME = "Movie Buff";
+				TEST_TARGET_NAME = ROLLCALL;
 				XROS_DEPLOYMENT_TARGET = 26.5;
 			};
 			name = Debug;
@@ -866,6 +917,7 @@
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "JJ.Movie-BuffUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE = "";
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx xros xrsimulator";
@@ -874,7 +926,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2,7";
-				TEST_TARGET_NAME = "Movie Buff";
+				TEST_TARGET_NAME = ROLLCALL;
 				XROS_DEPLOYMENT_TARGET = 26.5;
 			};
 			name = Release;
@@ -1134,7 +1186,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		4135525F30D70D52004400D6 /* Build configuration list for PBXNativeTarget "MovieBuffWidgetsExtension" */ = {
+		4135525F30D70D52004400D6 /* Build configuration list for PBXNativeTarget "ROLLCALLWidgetsExtension" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				4135526030D70D52004400D6 /* Debug */,

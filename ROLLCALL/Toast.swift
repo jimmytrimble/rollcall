@@ -92,8 +92,10 @@ enum UserError {
                 }
                 if let message, !message.isEmpty { return message }
                 return "Something went wrong. Please try again."
-            case .network:
-                return offlineOrGeneric(error)
+            case .network(let underlying):
+                // Inspect the wrapped transport error — the APIError wrapper
+                // itself never carries NSURLErrorDomain.
+                return offlineOrGeneric(underlying)
             case .invalidURL, .invalidResponse, .decoding:
                 return "Something went wrong. Please try again."
             }

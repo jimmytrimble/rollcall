@@ -226,7 +226,7 @@ struct ProfileToolbarButton: View {
                 ProfileAvatar(
                     imageData: auth.user?.avatarImageData,
                     label: auth.user?.displayName ?? "You",
-                    size: 30
+                    size: 34
                 )
                 if notifications.incomingRequestCount > 0 {
                     Circle().fill(Color.red).frame(width: 10, height: 10)
@@ -270,6 +270,10 @@ struct ProfileView: View {
     @State private var isSavingInfo = false
 
     @State private var photoItem: PhotosPickerItem?
+    #if canImport(UIKit)
+    /// Picked photo awaiting the move-and-scale confirmation step.
+    @State private var cropCandidate: AvatarCropCandidate?
+    #endif
     @State private var isUploadingAvatar = false
 
     @State private var selectedTab: ProfileTab = .saved
@@ -439,8 +443,17 @@ struct ProfileView: View {
         }
         .onChange(of: photoItem) { _, newItem in
             guard let newItem else { return }
-            Task { await uploadAvatar(newItem) }
+            #if canImport(UIKit)
+            Task { await prepareAvatarCrop(newItem) }
+            #endif
         }
+        #if canImport(UIKit)
+        .fullScreenCover(item: $cropCandidate) { candidate in
+            AvatarCropView(image: candidate.image) { cropped in
+                Task { await uploadAvatar(cropped) }
+            }
+        }
+        #endif
     }
 
     /// Read-only bio shown in the header. Editing happens in the Edit box.
@@ -847,37 +860,47 @@ struct ProfileView: View {
         }
     }
 
-    private func uploadAvatar(_ item: PhotosPickerItem) async {
-        #if canImport(UIKit)
-        isUploadingAvatar = true
-        defer { isUploadingAvatar = false; photoItem = nil }
+    #if canImport(UIKit)
+    /// Loads the picked photo and hands it to the move-and-scale step. Nothing
+    /// is uploaded until the user confirms there.
+    private func prepareAvatarCrop(_ item: PhotosPickerItem) async {
+        defer { photoItem = nil }
         do {
             guard let data = try await item.loadTransferable(type: Data.self),
-                  let base64 = Self.downscaledJPEGBase64(data) else {
+                  let image = UIImage(data: data) else {
                 Toasts.shared.show("We couldn't read that image. Try a different photo.")
                 return
             }
-            _ = try await service.uploadAvatar(imageBase64: base64)
-            await auth.refreshUser()
+            // Cap the working copy so very large photos still pan and zoom smoothly.
+            let longest = max(image.size.width, image.size.height)
+            let limit: CGFloat = 2048
+            var working = image
+            if longest > limit {
+                let ratio = limit / longest
+                let target = CGSize(width: image.size.width * ratio, height: image.size.height * ratio)
+                working = await image.byPreparingThumbnail(ofSize: target) ?? image
+            }
+            cropCandidate = AvatarCropCandidate(image: working)
         } catch {
             Toasts.shared.showError(error)
         }
-        #endif
     }
 
-    #if canImport(UIKit)
-    /// Downscale to a small square-ish JPEG so avatars stay tiny (base64 in JSON).
-    static func downscaledJPEGBase64(_ data: Data, maxDimension: CGFloat = 256, quality: CGFloat = 0.8) -> String? {
-        guard let image = UIImage(data: data) else { return nil }
-        let longest = max(image.size.width, image.size.height)
-        let scale = longest > maxDimension ? maxDimension / longest : 1
-        let newSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-        let format = UIGraphicsImageRendererFormat.default()
-        format.scale = 1
-        let resized = UIGraphicsImageRenderer(size: newSize, format: format).image { _ in
-            image.draw(in: CGRect(origin: .zero, size: newSize))
+    /// Uploads the confirmed square crop as the new avatar.
+    private func uploadAvatar(_ image: UIImage) async {
+        isUploadingAvatar = true
+        defer { isUploadingAvatar = false }
+        guard let base64 = image.jpegData(compressionQuality: 0.85)?.base64EncodedString() else {
+            Toasts.shared.show("We couldn't use that photo. Try a different one.")
+            return
         }
-        return resized.jpegData(compressionQuality: quality)?.base64EncodedString()
+        do {
+            _ = try await service.uploadAvatar(imageBase64: base64)
+            await auth.refreshUser()
+            Haptics.light()
+        } catch {
+            Toasts.shared.showError(error)
+        }
     }
     #endif
 }

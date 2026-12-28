@@ -1,6 +1,6 @@
 import Fluent
 
-/// Hot & Cold rework of The Daily Buff: the puzzle stores the answer's raw
+/// Hot & Cold rework of The Daily Roll: the puzzle stores the answer's raw
 /// facets (director, actors, plot) so every guess can be scored for closeness
 /// without re-hitting OMDB. Nullable — older puzzles backfill lazily.
 struct AddPuzzleFacets: AsyncMigration {

@@ -194,6 +194,11 @@ struct HomeView: View {
                 .tag(MainTab.find)
         }
         .tint(Theme.accent)
+        #if os(iOS)
+        // Shrink the floating tab bar while scrolling down so it stops sitting
+        // on top of poster rows; it returns when the user scrolls back up.
+        .tabBarMinimizeBehavior(.onScrollDown)
+        #endif
         .environment(notifications)
         .environment(browseFeed)
         .task {
@@ -465,6 +470,8 @@ struct BrowseView: View {
                     MessagesIconLabel(unread: messagesUnread)
                 }
             }
+            // No glass capsule behind the icon — it reads cleaner on its own.
+            .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .principal) {
                 Image("RollCallWordmark")
                     .resizable()
@@ -475,6 +482,7 @@ struct BrowseView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 ProfileToolbarButton()
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .sheet(isPresented: $showingMessages, onDismiss: { Task { await refreshMessagesUnread() } }) {
             MessagesView()
@@ -610,9 +618,9 @@ struct BrowseView: View {
                     FeaturedHeroCarousel(items: heroItems)
                         .posterAppear()
                 }
-                // The Daily Buff — one puzzle a day, signed-in members only.
+                // The Daily Roll — one puzzle a day, signed-in members only.
                 if auth.isSignedIn {
-                    DailyBuffCard()
+                    DailyRollCard()
                         .padding(.horizontal)
                 }
                 ForEach(browseFeed.sections) { section in
@@ -959,7 +967,7 @@ private struct FriendActivityBadge: View {
 /// backdrop with the sharp poster, title, and friend activity overlaid. No card chrome.
 private struct FeaturedSpotlight: View {
     let item: FeedItem
-    private let height: CGFloat = 230
+    private let height: CGFloat = 264
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -971,11 +979,17 @@ private struct FeaturedSpotlight: View {
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .clipped()
-            .blur(radius: 26)
+            // Ambient backdrop: the poster's own colors, blurred and boosted so the
+            // card glows with the artwork instead of reading as an empty dark panel.
+            // Scaled up so the blur's soft, darker edges fall outside the card.
+            .blur(radius: 30)
+            .saturation(1.45)
+            .scaleEffect(1.3)
             .clipped()   // clip the blur's bleed so it doesn't overlap neighbors' hit areas
             .overlay(
+                // Only darken where the text sits; leave the top of the card bright.
                 LinearGradient(
-                    colors: [.black.opacity(0.15), .black.opacity(0.55), .black.opacity(0.9)],
+                    colors: [.clear, .black.opacity(0.28), .black.opacity(0.78)],
                     startPoint: .top, endPoint: .bottom
                 )
             )
@@ -986,9 +1000,13 @@ private struct FeaturedSpotlight: View {
                 } placeholder: {
                     PosterPlaceholder(title: item.summary.title)
                 }
-                .frame(width: 92, height: 138)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
+                .frame(width: 124, height: 186)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(.white.opacity(0.18), lineWidth: 1)
+                )
+                .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
 
                 VStack(alignment: .leading, spacing: 5) {
                     Text("FEATURED")
@@ -996,11 +1014,13 @@ private struct FeaturedSpotlight: View {
                         .tracking(2)
                         .foregroundStyle(Theme.gold)
                     Text(item.summary.title)
-                        .font(.title3.weight(.black))
+                        .font(.title.weight(.black))
                         .foregroundStyle(.white)
-                        .lineLimit(2)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.8)
+                        .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
                     if let year = item.summary.year, !year.isEmpty {
-                        Text(year).font(.caption).foregroundStyle(.white.opacity(0.8))
+                        Text(year).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                     }
                     FriendActivityBadge(saved: item.friendsSaved ?? 0,
                                         watched: item.friendsWatched ?? 0,
@@ -1027,7 +1047,7 @@ private struct FeaturedHeroCarousel: View {
 
     @State private var page = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let height: CGFloat = 230
+    private let height: CGFloat = 264
 
     var body: some View {
         VStack(spacing: 10) {

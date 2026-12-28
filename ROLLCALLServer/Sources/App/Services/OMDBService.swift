@@ -31,7 +31,7 @@ struct OMDBService {
     }
 
     /// `plot` is "full" (default, what movie detail screens want) or "short"
-    /// (The Daily Buff's redacted plot clue).
+    /// (The Daily Roll's redacted plot clue).
     func detail(imdbID: String, plot: String = "full") async throws -> OMDBMovieDetail {
         let response = try await client.get(URI(string: Self.baseURL)) { req in
             try req.query.encode([

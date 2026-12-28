@@ -1,6 +1,6 @@
 import Vapor
 
-// MARK: - The Daily Buff wire contract
+// MARK: - The Daily Roll wire contract
 // These shapes are frozen — the iOS client decodes them key-for-key.
 
 /// Full state of one user's run at one day's puzzle.

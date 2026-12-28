@@ -38,5 +38,13 @@ let package = Package(
                 .enableExperimentalFeature("StrictConcurrency"),
             ]
         ),
+        // Unit tests for pure server logic (`swift test`). Not built by the
+        // release `swift build` in the Dockerfile, but the folder must exist
+        // in the Docker context for the manifest to resolve.
+        .testTarget(
+            name: "AppTests",
+            dependencies: ["App"],
+            path: "Tests/AppTests"
+        ),
     ]
 )

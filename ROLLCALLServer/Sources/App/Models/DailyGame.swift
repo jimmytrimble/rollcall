@@ -1,7 +1,7 @@
 import Vapor
 import Fluent
 
-/// One hand-authored candidate for a future Daily Buff puzzle. imdbIDs are
+/// One hand-authored candidate for a future Daily Roll puzzle. imdbIDs are
 /// deliberately NOT stored here — the daily job resolves title+year against
 /// OMDB at selection time so a typo'd ID can never poison a puzzle.
 final class GamePoolEntry: Model, @unchecked Sendable {
@@ -36,7 +36,7 @@ final class DailyPuzzle: Model, @unchecked Sendable {
     @ID(key: .id) var id: UUID?
     /// "yyyy-MM-dd" in UTC — unique.
     @Field(key: "date") var date: String
-    /// 1-based puzzle number ("Daily Buff #42").
+    /// 1-based puzzle number ("Daily Roll #42").
     @Field(key: "number") var number: Int
     @Field(key: "imdb_id") var imdbID: String
     @Field(key: "title") var title: String

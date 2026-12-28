@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - The Daily Buff
+// MARK: - The Daily Roll
 // One global Hot & Cold movie hunt per day: every guess gets a 0–100 closeness
 // score and temperature band (Freezing → Bullseye) with facet hints, clues
 // still unlock through the first 6 guesses, and the run ends on the exact
@@ -40,8 +40,8 @@ private func bandSquare(_ guess: GameGuessDTO) -> String {
 /// appearance. The game view pushes fresh state back here after each guess.
 @Observable
 @MainActor
-final class DailyBuffStore {
-    static let shared = DailyBuffStore()
+final class DailyRollStore {
+    static let shared = DailyRollStore()
 
     private(set) var today: GameStateDTO?
     private(set) var isLoading = false
@@ -76,11 +76,11 @@ final class DailyBuffStore {
 
 // MARK: - Browse hero card
 
-struct DailyBuffCard: View {
+struct DailyRollCard: View {
     @Environment(AuthStore.self) private var auth
     @Environment(SubscriptionStore.self) private var subscriptions
 
-    private let store = DailyBuffStore.shared
+    private let store = DailyRollStore.shared
     @State private var showingGame = false
 
     var body: some View {
@@ -93,7 +93,7 @@ struct DailyBuffCard: View {
         .buttonStyle(.plain)
         .task { await store.loadTodayIfNeeded() }
         .fullScreenCover(isPresented: $showingGame) {
-            DailyBuffGameView()
+            DailyRollGameView()
                 .environment(auth)
                 .environment(subscriptions)
         }
@@ -108,7 +108,7 @@ struct DailyBuffCard: View {
                 .background(Theme.accentGradient, in: Circle())
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("The Daily Buff")
+                Text("The Daily Roll")
                     .font(.headline.weight(.black))
                     .foregroundStyle(.white)
                 Text(subtitle)
@@ -181,7 +181,7 @@ struct DailyBuffCard: View {
 
 // MARK: - Game view
 
-struct DailyBuffGameView: View {
+struct DailyRollGameView: View {
     /// "yyyy-MM-dd" for an archive puzzle; nil plays today's.
     var date: String? = nil
 
@@ -219,7 +219,7 @@ struct DailyBuffGameView: View {
                 Theme.backgroundGradient.ignoresSafeArea()
                 content
             }
-            .navigationTitle(game.map { "#\($0.number) · The Daily Buff" } ?? "The Daily Buff")
+            .navigationTitle(game.map { "#\($0.number) · The Daily Roll" } ?? "The Daily Roll")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -271,7 +271,7 @@ struct DailyBuffGameView: View {
                 .environment(subscriptions)
         }
         .sheet(isPresented: $showingArchive) {
-            DailyBuffArchiveView()
+            DailyRollArchiveView()
                 .environment(auth)
                 .environment(subscriptions)
         }
@@ -878,7 +878,7 @@ struct DailyBuffGameView: View {
         let outcome = game.won
             ? "Got it in \(game.attemptsUsed) guess\(game.attemptsUsed == 1 ? "" : "es")!"
             : "It got away."
-        return "The Daily Buff #\(game.number) 🎬\n\(squares(game))\n\(outcome) Can you beat me? ROLL.CALL"
+        return "The Daily Roll #\(game.number) 🎬\n\(squares(game))\n\(outcome) Can you beat me? ROLL.CALL"
     }
 
     private func shareLabel() -> some View {
@@ -897,7 +897,7 @@ struct DailyBuffGameView: View {
             ShareLink(
                 item: Image(uiImage: image),
                 message: Text(shareText(game)),
-                preview: SharePreview("The Daily Buff #\(game.number)", image: Image(uiImage: image))
+                preview: SharePreview("The Daily Roll #\(game.number)", image: Image(uiImage: image))
             ) {
                 shareLabel()
             }
@@ -913,7 +913,7 @@ struct DailyBuffGameView: View {
     @MainActor
     private func renderShareImage(for game: GameStateDTO) -> UIImage? {
         let renderer = ImageRenderer(
-            content: DailyBuffShareCard(
+            content: DailyRollShareCard(
                 number: game.number,
                 squares: squares(game),
                 caption: game.won
@@ -972,7 +972,7 @@ struct DailyBuffGameView: View {
         }
 
         if date == nil {
-            DailyBuffStore.shared.update(today: updated)
+            DailyRollStore.shared.update(today: updated)
         }
 
         if justFinished {
@@ -1056,7 +1056,7 @@ struct DailyBuffGameView: View {
 
 // MARK: - Share card (spoiler-free, rendered once with ImageRenderer)
 
-private struct DailyBuffShareCard: View {
+private struct DailyRollShareCard: View {
     let number: Int
     let squares: String
     let caption: String
@@ -1106,7 +1106,7 @@ private struct DailyBuffShareCard: View {
 
 // MARK: - Archive (premium)
 
-struct DailyBuffArchiveView: View {
+struct DailyRollArchiveView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthStore.self) private var auth
     @Environment(SubscriptionStore.self) private var subscriptions
@@ -1144,7 +1144,7 @@ struct DailyBuffArchiveView: View {
                 .environment(subscriptions)
         } 
         .fullScreenCover(item: $selected) { entry in
-            DailyBuffGameView(date: entry.date)
+            DailyRollGameView(date: entry.date)
                 .environment(auth)
                 .environment(subscriptions)
                 .onDisappear {

@@ -2,7 +2,7 @@ import Vapor
 import Fluent
 import Foundation
 
-/// "The Daily Buff" — one global Hot & Cold movie puzzle per UTC day.
+/// "The Daily Roll" — one global Hot & Cold movie puzzle per UTC day.
 /// Every guess gets a 0–100 closeness score with per-facet feedback (genre,
 /// era, director, cast, story), so players converge on the answer instead of
 /// shooting in the dark. Clue N still unlocks after N−1 guesses (first six);
@@ -338,7 +338,7 @@ struct GameController: RouteCollection {
                 // OMDB couldn't resolve this one today — burn it and move on.
                 entry.usedOn = "skipped-\(date)"
                 try await entry.save(on: req.db)
-                req.logger.warning("Daily Buff: OMDB couldn't resolve pool entry '\(entry.title)' (\(entry.year)) — skipped.")
+                req.logger.warning("Daily Roll: OMDB couldn't resolve pool entry '\(entry.title)' (\(entry.year)) — skipped.")
                 continue
             }
 
@@ -355,7 +355,7 @@ struct GameController: RouteCollection {
             }
             entry.usedOn = date
             try await entry.save(on: req.db)
-            req.logger.info("Daily Buff #\(number) (\(date)): \(puzzle.title) [\(puzzle.imdbID)]")
+            req.logger.info("Daily Roll #\(number) (\(date)): \(puzzle.title) [\(puzzle.imdbID)]")
             return puzzle
         }
 

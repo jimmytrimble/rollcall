@@ -352,6 +352,7 @@ struct FriendsView: View {
                         }
                     }
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
             ToolbarItem(placement: .automatic) {
                 Button {
@@ -377,6 +378,7 @@ struct FriendsView: View {
                     }
                 }
             }
+            .sharedBackgroundVisibility(.hidden)
         }
         .animation(.snappy, value: notifications.totalNotificationCount)
         .animation(.snappy, value: messagesUnread)

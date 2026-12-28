@@ -1315,7 +1315,7 @@ nonisolated struct FeedResponse: Codable {
     let sections: [FeedSection]
 }
 
-// MARK: - The Daily Buff (daily movie guessing game)
+// MARK: - The Daily Roll (daily movie guessing game)
 
 nonisolated struct GameClueDTO: Codable, Hashable {
     let type: String      // "emoji_genre" | "year" | "plot" | "cast" | "director_lead" | "poster"

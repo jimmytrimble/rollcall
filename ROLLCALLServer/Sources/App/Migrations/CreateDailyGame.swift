@@ -1,6 +1,6 @@
 import Fluent
 
-/// "The Daily Buff" — one global Wordle-style movie puzzle per UTC day.
+/// "The Daily Roll" — one global Wordle-style movie puzzle per UTC day.
 /// `game_pool` holds the hand-authored candidates (seeded by `SeedGamePool`),
 /// `daily_puzzles` the lazily created per-day puzzle with precomputed clues,
 /// `game_results` one row per (user, day) with the guess history.

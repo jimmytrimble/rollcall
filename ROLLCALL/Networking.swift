@@ -1424,7 +1424,7 @@ struct NotificationService {
     }
 }
 
-// MARK: - The Daily Buff (daily movie guessing game)
+// MARK: - The Daily Roll (daily movie guessing game)
 
 nonisolated private struct GameGuessRequest: Encodable {
     let imdbID: String

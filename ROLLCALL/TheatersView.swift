@@ -51,6 +51,7 @@ struct TheatersView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) { ProfileToolbarButton() }
+                .sharedBackgroundVisibility(.hidden)
         }
         .navigationDestination(for: CommunityDTO.self) { community in
             CommunityDetailView(community: community)

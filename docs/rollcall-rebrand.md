@@ -91,6 +91,10 @@ brings you together."
   speech-recognition permission string in both share extensions, StoreKit test
   display names, `.gitignore` server path, README, ShareExtension/SETUP.md, file
   header comments.
+- **Extension code de-duplicated (Dec 28):** the seven Swift files shared by
+  ShareExtension and SaveActionExtension now live once in `ExtensionShared/` (a plain
+  Xcode group, per-file membership in both targets). Widget target renamed
+  `ROLLCALLWidgetsExtension`; bundle ID and widget kind unchanged.
 - **Still open after the passover:** (1) ROLLCALLUITests' `TEST_TARGET_NAME` in the
   project file still says "Movie Buff" — user sets UI-test target → General →
   Target Application = ROLLCALL in Xcode (the MCP build-setting tool rejects this
@@ -104,9 +108,9 @@ brings you together."
   to `ROLLCALLServer` when this lands on main** — a failed deploy doesn't take down
   the live service, but update it promptly. Local dev DB `moviebuff.sqlite` (gitignored)
   moved with the folder; filename unchanged on purpose.
-- Daily game renamed "The Daily Roll" is acceptable to user for now ("The Daily Buff"
-  → check current state of DailyBuffView/server strings; user said they may edit
-  later). Server game endpoints unchanged.
+- Daily game is **"The Daily Roll"** (decided Dec 28): every user-facing string and
+  comment renamed in app + server. Internal Swift names too (`DailyRollView.swift`,
+  `DailyRollStore`, `DailyRollCard`…) were renamed to match; server game endpoints are unchanged.
 
 ## Working agreements (carried from session memory)
 
@@ -116,6 +120,6 @@ brings you together."
   via XcodeRefreshCodeIssuesInFile.
 - Full session-memory details also live (pre-rename) in the path-keyed memory dir
   listed above; other memory topics: communities spec (docs/communities-spec.md),
-  premium tier strategy, Daily Buff Hot & Cold game, demo profile seeder, share
+  premium tier strategy, Daily Roll Hot & Cold game, demo profile seeder, share
   extension save-from-posts, StoreKit verification config (Render env vars + ASC
   webhook), SwiftUI nav/gesture rules (iOS 26), UI redesign tokens.
