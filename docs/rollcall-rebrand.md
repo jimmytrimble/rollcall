@@ -1,0 +1,101 @@
+# ROLL.CALL rebrand — state of the work (Dec 27, 2026)
+
+The app formerly known as **Movie Buff** is now **ROLL.CALL** (styled all-caps with the
+gold dot; chosen after Cineverse / After Credits / Matinee all had trademark or App Store
+conflicts). Tagline direction: "Your people. Your picks." / "A place where what you watch
+brings you together."
+
+## Brand system
+
+- Palette: Obsidian `#09090F`, Midnight `#14141F`, Card `#1D1D2B`,
+  Cinematic Gold `#E8B84B` (`Theme.gold`), Royal Violet `#8B5CF6` (`Theme.violet`).
+- Rules: **gold** = CTAs, featured labels, selected nav, browse accents.
+  **Violet** = social/discovery layer (communities, live discussions, social
+  notifications, group activity, Find/AI discovery). Never red error text — use
+  `Toasts.shared` + `UserError.friendly`.
+- Brand must NOT feel space/sci-fi; welcoming to rom-com/documentary/reality-TV/anime
+  fans. Connection and entertainment, not outer space.
+- Source assets: `~/Desktop/ROLL.CALL Branding/ROLLCALL-brand-assets/` plus 1024px icon
+  exports in `~/Downloads/0{2,3,4}-app-icon-*-1024x1024.png` (those exports are soft
+  upscales with a baked rounded-corner rim — they cannot ship as-is).
+
+## What is DONE (app + server build green as of Dec 27)
+
+- All user-facing "Movie Buff"/"Cineverse" strings are ROLL.CALL (app, ShareExtension,
+  SaveActionExtension, widgets, server: LegalController appName, push titles,
+  subscription/premium errors). Display names set via build settings:
+  app "ROLL.CALL", widgets "ROLL.CALL Widgets", action ext "Save to ROLL.CALL",
+  share ext "ROLL.CALL".
+- Asset catalog is 100% ROLL.CALL: `RollCallWordmark` (light/dark luminosity variants;
+  used in Browse nav header at h24), `RollCallAuthHero` (login hero), `RollCallMark`
+  (cleaned transparent gradient R; used in Saved/Friends headers + Reels/Saved empty
+  states), `AppIconPreview{Obsidian,Gold,Violet}` (picker swatches). Old
+  `MovieBuff*`/`TheaterBackground` imagesets deleted.
+- App icons: `AppIcon` (dark), `AppIconGold`, `AppIconViolet` — all three rebuilt from
+  the user's 1024 brand exports via `/tmp/rollcall_assets/make_brand_icons.swift`
+  (sampled-gradient base + radially feathered brand art to hide the baked rim + sharp
+  transparent-mark overlay aligned to the detected mark bbox). Alternate icons work via
+  the "Include all app icon assets" checkbox on the app target (verified in built
+  Info.plist); in-app picker in ProfileView (`AppIconPicker`) swaps them.
+- AuthView matches the login mock: RollCallAuthHero top hero fading into
+  Theme.background (no ignoresSafeArea — clears the Dynamic Island), gold "WELCOME
+  BACK"/"JOIN THE SHOW" tracked labels, capsule inputs with gold icons + password eye,
+  gold-glow Sign In pill, violet guest button, violet/gold corner glows.
+- URL scheme `rollcall://` primary; legacy `moviebuff://` still accepted
+  (DeepLinkRouter handles both; Info.plist registers both).
+- Internal renames done: `RollCallApp` (@main), `RollCallShortcuts`,
+  `RollCallIntentError`; share-ext User-Agent `RollCallApp/1.0`; server push fallback
+  "A ROLL.CALL member".
+- User renamed the GitHub repo and Render service to match ROLL.CALL (Render renamed
+  in place — same .onrender.com URL, so API base + ASC webhook unchanged).
+- App Store Connect app name changed to ROLL.CALL by the user.
+
+## NEVER change these (permanent identifiers — breaking)
+
+| Identifier | Why |
+|---|---|
+| Bundle IDs `JJ.Movie-Buff` (+ extension children) | Permanent in App Store Connect; changing = different app, users lose everything |
+| `com.moviebuff.subscription.monthly` / `.annual` | IAP product IDs are permanent in ASC; subscribers orphaned otherwise |
+| Keychain service `com.moviebuff.auth` | Changing signs every user out (app + extensions share it) |
+| Widget kind `MovieBuffPremiereWidget` | Placed home-screen widgets break |
+| `moviebuff://` legacy scheme | Old saved links/shortcuts |
+| App group ID | Shared defaults/widget bridge data |
+| Demo seed emails `@demo.moviebuff.app` | DemoProfileSeeder cleanup filter matches this suffix |
+| `moviebuff.sqlite` | Local dev DB only; harmless |
+
+## Remaining / in-flight
+
+- **Xcode project renames (user is doing these in Xcode's UI — NEVER edit the pbxproj
+  directly, by any method, even with Xcode closed; it's the user's hard rule):**
+  project "Movie Buff" → `RollCall` (no dot/space — dots leak into module names),
+  targets `RollCall`/`RollCallTests`/`RollCallUITests`, schemes to match, source
+  folders renamed via the navigator (synchronized folders rename on disk too).
+  Bundle IDs must not be touched during this. After renames verify: signing teams per
+  target, test targets' Host Application, then build.
+- **Repo root folder** `~/Desktop/Movie Buff` → likely `~/Desktop/RollCall` (Finder,
+  Xcode closed). After this rename, the coding assistant's old per-project memory
+  won't auto-load (it is keyed to the old path at
+  `~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/projects/-Users-j-j--Desktop-Movie-Buff/memory/`).
+  To restore it, copy that `memory/` folder into the new path-keyed project directory
+  that appears alongside it after the first session in the renamed folder — or just
+  read this file.
+- **MovieBuffServer folder: deliberately NOT renamed yet.** It's referenced as a local
+  Swift package by the Xcode project AND by Render's root-directory/build settings.
+  Renaming it is its own coordinated step (re-add package in Xcode + update Render).
+- Daily game renamed "The Daily Roll" is acceptable to user for now ("The Daily Buff"
+  → check current state of DailyBuffView/server strings; user said they may edit
+  later). Server game endpoints unchanged.
+- After the user's renames: sweep for stale "Movie Buff" path references, verify
+  builds (app via BuildProject, server via `swift build` in MovieBuffServer/).
+
+## Working agreements (carried from session memory)
+
+- Never edit `.pbxproj` by any method; ask the user to make project-file changes.
+- Friendly non-red errors via Toasts; ship server+app together for API-shape changes.
+- Build checks: BuildProject (app), `swift build` (server, fast). Per-file diagnostics
+  via XcodeRefreshCodeIssuesInFile.
+- Full session-memory details also live (pre-rename) in the path-keyed memory dir
+  listed above; other memory topics: communities spec (docs/communities-spec.md),
+  premium tier strategy, Daily Buff Hot & Cold game, demo profile seeder, share
+  extension save-from-posts, StoreKit verification config (Render env vars + ASC
+  webhook), SwiftUI nav/gesture rules (iOS 26), UI redesign tokens.
