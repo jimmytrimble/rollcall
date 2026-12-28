@@ -1,8 +1,8 @@
-# Movie-Buff
+# ROLL.CALL
 
 📖 Overview
 
-Movie Buff is a modern iOS application built with SwiftUI that helps movie lovers discover, organize, and share movies and TV shows with friends.
+ROLL.CALL (formerly Movie Buff) is a modern iOS application built with SwiftUI that helps movie lovers discover, organize, and share movies and TV shows with friends.
 
 Users can browse an extensive movie database, view detailed information about each title, discover where it's currently streaming, save favorites, share curated watchlists, and even participate in collaborative Watch Parties to decide what to watch together.
 
@@ -45,7 +45,7 @@ Discover new movies through your social circle
 
 🎲 Watch Party
 
-Movie Buff includes a collaborative Watch Party mode.
+ROLL.CALL includes a collaborative Watch Party mode.
 
 Friends can:
 
@@ -93,14 +93,14 @@ Swift
 SQLite
 Vapor
 Clone the Repository
-git clone https://github.com/<your-username>/movie-buff.git
+git clone https://github.com/<your-username>/Movie-Buff.git
 
-cd movie-buff
+cd Movie-Buff
 Start the Backend Server
 
-From the server directory run:
+From the `ROLLCALLServer/` directory run:
 
-swift App run serve
+swift run App serve
 
 The Vapor server will start locally and serve the application's backend APIs.
 
@@ -122,7 +122,7 @@ Trailer Comments
 Friends-Only Comments
 Public Reviews
 📂 Project Structure
-MovieBuff/
+ROLLCALL/
 │
 ├── App/
 ├── Models/
@@ -166,4 +166,4 @@ This project is licensed under the MIT License.
 
 Built with ❤️ using SwiftUI, SQLite, and Vapor.
 
-Movie Buff is designed to make discovering, sharing, and enjoying movies with friends simple, social, and fun.
+ROLL.CALL is designed to make discovering, sharing, and enjoying movies with friends simple, social, and fun.

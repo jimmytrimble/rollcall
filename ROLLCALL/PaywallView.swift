@@ -72,19 +72,14 @@ struct PaywallView: View {
     }
 
     private var heroBadge: some View {
-        ZStack {
-            Circle()
-                .fill(LinearGradient(
-                    colors: [Theme.gold, Theme.goldSoft],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                ))
-                .frame(width: 96, height: 96)
-                .shadow(color: Theme.gold.opacity(0.5), radius: 20, y: 6)
-            Image(systemName: "star.fill")
-                .font(.system(size: 40, weight: .black))
-                .foregroundStyle(Theme.onAccent)
-        }
-        .padding(.top, 8)
+        Image("RollCallMark")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 120)
+            .shadow(color: Theme.violet.opacity(0.45), radius: 24, y: 8)
+            .shadow(color: Theme.gold.opacity(0.25), radius: 32)
+            .padding(.top, 8)
+            .accessibilityLabel("ROLL.CALL Premium")
     }
 
     private var features: some View {
@@ -107,7 +102,10 @@ struct PaywallView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: icon)
                 .font(.title3)
-                .foregroundStyle(Theme.gold)
+                .foregroundStyle(LinearGradient(
+                    colors: [Theme.gold, Theme.violet],
+                    startPoint: .top, endPoint: .bottom
+                ))
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -266,4 +264,11 @@ struct PaywallView: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 32)
     }
+}
+
+#Preview("Paywall") {
+    PaywallView()
+        .environment(AuthStore())
+        .environment(SubscriptionStore())
+        .preferredColorScheme(.dark)
 }

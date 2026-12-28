@@ -1,4 +1,4 @@
-# Movie Buff — Communities (Phase 1) Technical Spec
+# ROLL.CALL — Communities (Phase 1) Technical Spec
 
 > Status: planning → implementation. Branch work off `main`. **Do not push until the user asks.**
 > Decisions (2026-12-09): WebSocket chat · free-with-limits · text-only chat · Community is a

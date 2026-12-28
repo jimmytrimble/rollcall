@@ -1,6 +1,6 @@
 //
 //  Movie_BuffUITestsLaunchTests.swift
-//  Movie BuffUITests
+//  ROLLCALLUITests
 //
 //  Created by Jamiel Trimble II on 7/23/26.
 //

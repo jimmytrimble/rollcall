@@ -10,7 +10,7 @@ struct AddUserSubscription: AsyncMigration {
             // Apple's originalTransactionID (or a Square/other subscription ID).
             // Used to cross-reference webhooks with users.
             .field("subscription_original_id", .string)
-            // The product identifier (e.g. "com.moviebuff.subscription.monthly").
+            // The product identifier (e.g. "com.rollcall.subscription.monthly").
             .field("subscription_product_id", .string)
             .update()
     }

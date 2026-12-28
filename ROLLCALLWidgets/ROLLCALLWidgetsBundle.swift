@@ -1,6 +1,6 @@
 //
-//  MovieBuffWidgetsBundle.swift
-//  MovieBuffWidgets
+//  ROLLCALLWidgetsBundle.swift
+//  ROLLCALLWidgets
 //
 //  Created by Jamiel Trimble II on 12/19/26.
 //

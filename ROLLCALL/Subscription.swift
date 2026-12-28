@@ -5,8 +5,8 @@ import SwiftUI
 /// Product identifiers configured in App Store Connect. Add new products here
 /// (e.g. a one-time lifetime unlock) without touching call sites.
 enum PremiumProduct: String, CaseIterable {
-    case monthly = "com.moviebuff.subscription.monthly"
-    case annual = "com.moviebuff.subscription.annual"
+    case monthly = "com.rollcall.subscription.monthly"
+    case annual = "com.rollcall.subscription.annual"
 
     var planName: String {
         switch self {

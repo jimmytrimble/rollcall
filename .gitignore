@@ -24,4 +24,4 @@ DerivedData/
 *.p8
 # DB seed scripts contain real emails / test passwords — keep them local only
 seed_*.sql
-MovieBuffServer/seed_*.sql
+ROLLCALLServer/seed_*.sql

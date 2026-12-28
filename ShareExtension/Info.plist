@@ -24,6 +24,6 @@
 		<string>$(PRODUCT_MODULE_NAME).ShareViewController</string>
 	</dict>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Movie Buff transcribes a shared video's narration on-device to find the movies and shows it mentions.</string>
+	<string>ROLL.CALL transcribes a shared video's narration on-device to find the movies and shows it mentions.</string>
 </dict>
 </plist>

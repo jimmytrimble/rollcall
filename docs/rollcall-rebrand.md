@@ -55,7 +55,7 @@ brings you together."
 | Identifier | Why |
 |---|---|
 | Bundle IDs `JJ.Movie-Buff` (+ extension children) | Permanent in App Store Connect; changing = different app, users lose everything |
-| `com.moviebuff.subscription.monthly` / `.annual` | IAP product IDs are permanent in ASC; subscribers orphaned otherwise |
+| IAP product IDs: now **`com.rollcall.subscription.monthly` / `.annual`** | Swapped Dec 28 while ASC had no products yet (app enum + server allow-list + .storekit together). Once created in ASC they become permanent. Local StoreKit group: `rollcall-premium-group`. |
 | Keychain service `com.moviebuff.auth` | Changing signs every user out (app + extensions share it) |
 | Widget kind `MovieBuffPremiereWidget` | Placed home-screen widgets break |
 | `moviebuff://` legacy scheme | Old saved links/shortcuts |
@@ -65,6 +65,11 @@ brings you together."
 
 ## Remaining / in-flight
 
+- **App Store 1.0 submission** (deferred until the app is feature-complete):
+  full checklist in `docs/app-store-first-submission.md` — subscriptions must be
+  submitted together with the first app version; ASC's "Unable to Submit for
+  Review" warning is expected until then.
+
 - **Xcode project renames: mostly DONE (Dec 28).** Project `ROLLCALL.xcodeproj`;
   targets ROLLCALL / ROLLCALLTests / ROLLCALLUITests; folders ROLLCALL /
   ROLLCALLTests / ROLLCALLUITests / ROLLCALLWidgets; files ROLLCALL-Info.plist,
@@ -72,16 +77,25 @@ brings you together."
   RollCallApp.swift, RollCallWidgets(.Bundle).swift. Lesson learned: folder renames
   do NOT update path-type build settings — after each one, repoint
   CODE_SIGN_ENTITLEMENTS / INFOPLIST_FILE via the MCP UpdateTargetBuildSetting tool
-  (never the pbxproj). Still old-named: target `MovieBuffWidgetsExtension`
+  (never the pbxproj). Same class of straggler fixed Dec 28 in the ROLLCALL scheme:
+  its StoreKit configuration still pointed at `Movie Buff/MovieBuff.storekit`, so
+  simulator runs loaded no products (paywall spinner); now
+  `ROLLCALL/ROLLCALL.storekit` in ROLLCALL.xcscheme. Still old-named: target `MovieBuffWidgetsExtension`
   (user renames in project editor if desired; widget KIND string
   `MovieBuffPremiereWidget` must never change).
-- **Repo root folder** `~/Desktop/Movie Buff` → likely `~/Desktop/RollCall` (Finder,
-  Xcode closed). After this rename, the coding assistant's old per-project memory
-  won't auto-load (it is keyed to the old path at
-  `~/Library/Developer/Xcode/CodingAssistant/ClaudeAgentConfig/projects/-Users-j-j--Desktop-Movie-Buff/memory/`).
-  To restore it, copy that `memory/` folder into the new path-keyed project directory
-  that appears alongside it after the first session in the renamed folder — or just
-  read this file.
+- **Repo root folder renamed `~/Desktop/Movie Buff` → `~/Desktop/ROLLCALL` (Dec 28).**
+  Post-rename passover done the same day: app build, build-for-testing and a clean
+  server `swift build` all green, zero navigator issues; the coding assistant's
+  memory was copied from the old path-keyed dir into the new
+  `-Users-j-j--Desktop-ROLLCALL/memory/`. Stragglers fixed in that pass: the
+  speech-recognition permission string in both share extensions, StoreKit test
+  display names, `.gitignore` server path, README, ShareExtension/SETUP.md, file
+  header comments.
+- **Still open after the passover:** (1) ROLLCALLUITests' `TEST_TARGET_NAME` in the
+  project file still says "Movie Buff" — user sets UI-test target → General →
+  Target Application = ROLLCALL in Xcode (the MCP build-setting tool rejects this
+  key). (2) `git remote` still uses the old `Movie-Buff.git` URL (works via GitHub's
+  redirect; `git remote set-url` to tidy).
 - **Server folder renamed `MovieBuffServer` → `ROLLCALLServer` (Dec 28)**, package
   name in Package.swift now "ROLLCALLServer". The Xcode project held only a plain
   folder reference (no target dependency) — the stale red "MovieBuffServer" item in
@@ -93,8 +107,6 @@ brings you together."
 - Daily game renamed "The Daily Roll" is acceptable to user for now ("The Daily Buff"
   → check current state of DailyBuffView/server strings; user said they may edit
   later). Server game endpoints unchanged.
-- After the user's renames: sweep for stale "Movie Buff" path references, verify
-  builds (app via BuildProject, server via `swift build` in ROLLCALLServer/).
 
 ## Working agreements (carried from session memory)
 

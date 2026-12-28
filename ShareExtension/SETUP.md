@@ -1,4 +1,4 @@
-# Movie Buff Share Extension — setup
+# ROLL.CALL Share Extension — setup
 
 Lets users share a post (text, link, or screenshot) from Instagram/X/Threads/etc.
 and save the movies it mentions to their list, without leaving the host app.
@@ -31,7 +31,7 @@ and save the movies it mentions to their list, without leaving the host app.
 ## One-time Xcode setup (required — not scriptable)
 
 1. **File ▸ New ▸ Target ▸ Share Extension.** Name `ShareExtension`,
-   bundle id `JJ.Movie-Buff.ShareExtension`, embed in the Movie Buff app.
+   bundle id `JJ.Movie-Buff.ShareExtension`, embed in the ROLL.CALL app (target `ROLLCALL`).
 2. Delete the generated `ShareViewController.swift` and `MainInterface.storyboard`,
    and remove the `NSExtensionMainStoryboard` key from the generated Info.plist
    (we use `NSExtensionPrincipalClass` instead — our `Info.plist` already does).
@@ -52,10 +52,10 @@ and save the movies it mentions to their list, without leaving the host app.
 
 ## Deep link for the upsell buttons — DONE
 
-The "Open Movie Buff" / "See Premium" buttons open `moviebuff://premium` and
-`moviebuff://signin`. Fully wired in the app:
+The "Open ROLL.CALL" / "See Premium" buttons open `rollcall://premium` and
+`rollcall://signin` (legacy `moviebuff://` is still accepted). Fully wired in the app:
 
-- The `moviebuff` URL scheme is declared in `Movie-Buff-Info.plist` (project root)
+- The `rollcall` and legacy `moviebuff` URL schemes are declared in `ROLLCALL-Info.plist` (project root)
   under `CFBundleURLTypes`, and the app target's `INFOPLIST_FILE` build setting
   points at it (Debug + Release). `GENERATE_INFOPLIST_FILE = YES` stays on, so Xcode
   merges the generated keys on top.

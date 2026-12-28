@@ -976,7 +976,7 @@
 				INFOPLIST_FILE = SaveActionExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Save to ROLL.CALL";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Movie Buff transcribes a shared video's narration on-device to find the movies and shows it mentions.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "ROLL.CALL transcribes a shared video's narration on-device to find the movies and shows it mentions.";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1009,7 +1009,7 @@
 				INFOPLIST_FILE = SaveActionExtension/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Save to ROLL.CALL";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Movie Buff transcribes a shared video's narration on-device to find the movies and shows it mentions.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "ROLL.CALL transcribes a shared video's narration on-device to find the movies and shows it mentions.";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

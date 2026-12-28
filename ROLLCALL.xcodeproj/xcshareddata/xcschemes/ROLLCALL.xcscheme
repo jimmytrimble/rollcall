@@ -76,7 +76,7 @@
          </BuildableReference>
       </BuildableProductRunnable>
       <StoreKitConfigurationFileReference
-         identifier = "../../Movie Buff/MovieBuff.storekit">
+         identifier = "../../ROLLCALL/ROLLCALL.storekit">
       </StoreKitConfigurationFileReference>
    </LaunchAction>
    <ProfileAction

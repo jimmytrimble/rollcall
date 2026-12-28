@@ -1,6 +1,6 @@
 //
-//  MovieBuffWidgets.swift
-//  MovieBuffWidgets
+//  ROLLCALLWidgets.swift
+//  ROLLCALLWidgets
 //
 //  "Next Premiere" — home-screen and lock-screen widget showing the next
 //  community premiere night the user RSVP'd to. The app mirrors premiere data

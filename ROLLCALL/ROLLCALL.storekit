@@ -36,7 +36,7 @@
   ],
   "subscriptionGroups" : [
     {
-      "id" : "movie-buff-premium-group",
+      "id" : "rollcall-premium-group",
       "localizations" : [
 
       ],
@@ -81,14 +81,14 @@
           "localizations" : [
             {
               "description" : "Watch Parties, AI Find, Messages, audio rooms, unlimited Reels, save-from-anywhere, and shared lists.",
-              "displayName" : "Movie Buff Premium",
+              "displayName" : "ROLL.CALL Premium",
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.moviebuff.subscription.monthly",
+          "productID" : "com.rollcall.subscription.monthly",
           "recurringSubscriptionPeriod" : "P1M",
           "referenceName" : "Monthly Premium",
-          "subscriptionGroupID" : "movie-buff-premium-group",
+          "subscriptionGroupID" : "rollcall-premium-group",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
 
@@ -133,14 +133,14 @@
           "localizations" : [
             {
               "description" : "Watch Parties, AI Find, Messages, audio rooms, unlimited Reels, save-from-anywhere, and shared lists — best value.",
-              "displayName" : "Movie Buff Premium (Annual)",
+              "displayName" : "ROLL.CALL Premium (Annual)",
               "locale" : "en_US"
             }
           ],
-          "productID" : "com.moviebuff.subscription.annual",
+          "productID" : "com.rollcall.subscription.annual",
           "recurringSubscriptionPeriod" : "P1Y",
           "referenceName" : "Annual Premium",
-          "subscriptionGroupID" : "movie-buff-premium-group",
+          "subscriptionGroupID" : "rollcall-premium-group",
           "type" : "RecurringSubscription",
           "winbackOffers" : [
 

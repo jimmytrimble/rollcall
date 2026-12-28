@@ -6,8 +6,8 @@ struct SubscriptionController: RouteCollection {
     /// The only subscription products this app sells. A verified transaction for
     /// any other product must never grant premium here.
     static let knownProductIDs: Set<String> = [
-        "com.moviebuff.subscription.monthly",
-        "com.moviebuff.subscription.annual",
+        "com.rollcall.subscription.monthly",
+        "com.rollcall.subscription.annual",
     ]
 
     func boot(routes: any RoutesBuilder) throws {
