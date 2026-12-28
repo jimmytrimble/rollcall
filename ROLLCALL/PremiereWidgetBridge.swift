@@ -2,7 +2,7 @@ import Foundation
 import WidgetKit
 
 /// The app↔widget data contract: upcoming RSVP'd premieres, serialized as ISO8601
-/// JSON into the shared app-group defaults. `MovieBuffWidgets` keeps an identical
+/// JSON into the shared app-group defaults. `RollCallWidgets` keeps an identical
 /// copy of this struct — change both together.
 nonisolated struct WidgetPremiere: Codable {
     let movieTitle: String

@@ -7,7 +7,7 @@
 
 import XCTest
 
-final class Movie_BuffUITestsLaunchTests: XCTestCase {
+final class ROLLCALLUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

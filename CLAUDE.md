@@ -1,6 +1,6 @@
 # ROLL.CALL (formerly Movie Buff)
 
-Social movie/TV app: SwiftUI iOS app + Vapor server (`MovieBuffServer/`, deployed on
+Social movie/TV app: SwiftUI iOS app + Vapor server (`ROLLCALLServer/`, deployed on
 Render). The brand is **ROLL.CALL** — write it exactly like that in user-facing strings.
 
 **Read `docs/rollcall-rebrand.md` before brand, icon, naming, or identifier work.**
@@ -19,5 +19,5 @@ Hard rules:
   The brand must not feel sci-fi/space.
 - Server + app must ship together when API shapes change.
 
-Verify work with `BuildProject` (app) and `swift build` inside `MovieBuffServer/`
+Verify work with `BuildProject` (app) and `swift build` inside `ROLLCALLServer/`
 (fast, ~10s). Feature specs live in `docs/`.

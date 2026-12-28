@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "MovieBuffServer",
+    name: "ROLLCALLServer",
     platforms: [
         .macOS(.v13),
         // Not deployed to iOS; declared so Xcode's iOS-destination index builds

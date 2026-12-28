@@ -65,13 +65,16 @@ brings you together."
 
 ## Remaining / in-flight
 
-- **Xcode project renames (user is doing these in Xcode's UI — NEVER edit the pbxproj
-  directly, by any method, even with Xcode closed; it's the user's hard rule):**
-  project "Movie Buff" → `RollCall` (no dot/space — dots leak into module names),
-  targets `RollCall`/`RollCallTests`/`RollCallUITests`, schemes to match, source
-  folders renamed via the navigator (synchronized folders rename on disk too).
-  Bundle IDs must not be touched during this. After renames verify: signing teams per
-  target, test targets' Host Application, then build.
+- **Xcode project renames: mostly DONE (Dec 28).** Project `ROLLCALL.xcodeproj`;
+  targets ROLLCALL / ROLLCALLTests / ROLLCALLUITests; folders ROLLCALL /
+  ROLLCALLTests / ROLLCALLUITests / ROLLCALLWidgets; files ROLLCALL-Info.plist,
+  ROLLCALL/ROLLCALL.entitlements, ROLLCALLWidgetsExtension.entitlements,
+  RollCallApp.swift, RollCallWidgets(.Bundle).swift. Lesson learned: folder renames
+  do NOT update path-type build settings — after each one, repoint
+  CODE_SIGN_ENTITLEMENTS / INFOPLIST_FILE via the MCP UpdateTargetBuildSetting tool
+  (never the pbxproj). Still old-named: target `MovieBuffWidgetsExtension`
+  (user renames in project editor if desired; widget KIND string
+  `MovieBuffPremiereWidget` must never change).
 - **Repo root folder** `~/Desktop/Movie Buff` → likely `~/Desktop/RollCall` (Finder,
   Xcode closed). After this rename, the coding assistant's old per-project memory
   won't auto-load (it is keyed to the old path at
@@ -79,14 +82,19 @@ brings you together."
   To restore it, copy that `memory/` folder into the new path-keyed project directory
   that appears alongside it after the first session in the renamed folder — or just
   read this file.
-- **MovieBuffServer folder: deliberately NOT renamed yet.** It's referenced as a local
-  Swift package by the Xcode project AND by Render's root-directory/build settings.
-  Renaming it is its own coordinated step (re-add package in Xcode + update Render).
+- **Server folder renamed `MovieBuffServer` → `ROLLCALLServer` (Dec 28)**, package
+  name in Package.swift now "ROLLCALLServer". The Xcode project held only a plain
+  folder reference (no target dependency) — the stale red "MovieBuffServer" item in
+  the navigator just gets deleted and the ROLLCALLServer folder re-added
+  (File → Add Files). **Render: the service's Root Directory setting must be updated
+  to `ROLLCALLServer` when this lands on main** — a failed deploy doesn't take down
+  the live service, but update it promptly. Local dev DB `moviebuff.sqlite` (gitignored)
+  moved with the folder; filename unchanged on purpose.
 - Daily game renamed "The Daily Roll" is acceptable to user for now ("The Daily Buff"
   → check current state of DailyBuffView/server strings; user said they may edit
   later). Server game endpoints unchanged.
 - After the user's renames: sweep for stale "Movie Buff" path references, verify
-  builds (app via BuildProject, server via `swift build` in MovieBuffServer/).
+  builds (app via BuildProject, server via `swift build` in ROLLCALLServer/).
 
 ## Working agreements (carried from session memory)
 

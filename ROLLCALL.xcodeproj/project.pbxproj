@@ -75,19 +75,19 @@
 		41110DDC30126A7700B53591 /* ROLLCALL.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ROLLCALL.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		41110DEB30126A7900B53591 /* ROLLCALLTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ROLLCALLTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		41110DF530126A7900B53591 /* ROLLCALLUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ROLLCALLUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		41110E54301672C000B53591 /* MovieBuffServer */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = MovieBuffServer; sourceTree = "<group>"; };
 		41110E68304605A100B53591 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
+		412559EB30E22DCE0013A7E5 /* ROLLCALLServer */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = ROLLCALLServer; sourceTree = "<group>"; };
 		4135524E30D70D51004400D6 /* MovieBuffWidgetsExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MovieBuffWidgetsExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4135524F30D70D51004400D6 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = /System/Library/Frameworks/WidgetKit.framework; sourceTree = "<absolute>"; };
 		4135525130D70D51004400D6 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = /System/Library/Frameworks/SwiftUI.framework; sourceTree = "<absolute>"; };
-		4135526230D70D62004400D6 /* MovieBuffWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MovieBuffWidgetsExtension.entitlements; sourceTree = "<group>"; };
+		4135526230D70D62004400D6 /* ROLLCALLWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ROLLCALLWidgetsExtension.entitlements; sourceTree = "<group>"; };
 		4135527530DE07C0004400D6 /* SaveActionExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = SaveActionExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		4135527630DE07C0004400D6 /* UniformTypeIdentifiers.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UniformTypeIdentifiers.framework; path = System/Library/Frameworks/UniformTypeIdentifiers.framework; sourceTree = SDKROOT; };
 		417DDAE130774F30001B4C14 /* ShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		4135525E30D70D52004400D6 /* Exceptions for "MovieBuffWidgets" folder in "MovieBuffWidgetsExtension" target */ = {
+		4135525E30D70D52004400D6 /* Exceptions for "ROLLCALLWidgets" folder in "MovieBuffWidgetsExtension" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -126,12 +126,12 @@
 			path = ROLLCALLUITests;
 			sourceTree = "<group>";
 		};
-		4135525330D70D51004400D6 /* MovieBuffWidgets */ = {
+		4135525330D70D51004400D6 /* ROLLCALLWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				4135525E30D70D52004400D6 /* Exceptions for "MovieBuffWidgets" folder in "MovieBuffWidgetsExtension" target */,
+				4135525E30D70D52004400D6 /* Exceptions for "ROLLCALLWidgets" folder in "MovieBuffWidgetsExtension" target */,
 			);
-			path = MovieBuffWidgets;
+			path = ROLLCALLWidgets;
 			sourceTree = "<group>";
 		};
 		4135527830DE07C0004400D6 /* SaveActionExtension */ = {
@@ -206,15 +206,15 @@
 		41110DD330126A7700B53591 = {
 			isa = PBXGroup;
 			children = (
-				4135526230D70D62004400D6 /* MovieBuffWidgetsExtension.entitlements */,
-				41110E54301672C000B53591 /* MovieBuffServer */,
+				4135526230D70D62004400D6 /* ROLLCALLWidgetsExtension.entitlements */,
 				41110DDE30126A7700B53591 /* ROLLCALL */,
 				41110DEE30126A7900B53591 /* ROLLCALLTests */,
 				41110DF830126A7900B53591 /* ROLLCALLUITests */,
 				417DDAE230774F30001B4C14 /* ShareExtension */,
-				4135525330D70D51004400D6 /* MovieBuffWidgets */,
+				4135525330D70D51004400D6 /* ROLLCALLWidgets */,
 				4135527830DE07C0004400D6 /* SaveActionExtension */,
 				41110E67304605A100B53591 /* Frameworks */,
+				412559EB30E22DCE0013A7E5 /* ROLLCALLServer */,
 				41110DDD30126A7700B53591 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -332,7 +332,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				4135525330D70D51004400D6 /* MovieBuffWidgets */,
+				4135525330D70D51004400D6 /* ROLLCALLWidgets */,
 			);
 			name = MovieBuffWidgetsExtension;
 			packageProductDependencies = (
@@ -685,7 +685,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CODE_SIGN_ENTITLEMENTS = "Movie Buff/ROLLCALL.entitlements";
+				CODE_SIGN_ENTITLEMENTS = ROLLCALL/ROLLCALL.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = G4MXLY4M44;
@@ -734,7 +734,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
-				CODE_SIGN_ENTITLEMENTS = "Movie Buff/ROLLCALL.entitlements";
+				CODE_SIGN_ENTITLEMENTS = ROLLCALL/ROLLCALL.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = G4MXLY4M44;
@@ -890,7 +890,7 @@
 				DEVELOPMENT_TEAM = G4MXLY4M44;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MovieBuffWidgets/Info.plist;
+				INFOPLIST_FILE = ROLLCALLWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ROLL.CALL Widgets";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
@@ -933,7 +933,7 @@
 				DEVELOPMENT_TEAM = G4MXLY4M44;
 				ENABLE_APP_SANDBOX = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = MovieBuffWidgets/Info.plist;
+				INFOPLIST_FILE = ROLLCALLWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "ROLL.CALL Widgets";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.5;

@@ -204,7 +204,7 @@ struct PremiereWidgetView: View {
 
 // MARK: - Widget
 
-struct MovieBuffWidgets: Widget {
+struct RollCallWidgets: Widget {
     let kind: String = "MovieBuffPremiereWidget"
 
     private var families: [WidgetFamily] {
@@ -236,7 +236,7 @@ struct MovieBuffWidgets: Widget {
 }
 
 #Preview(as: .systemSmall) {
-    MovieBuffWidgets()
+    RollCallWidgets()
 } timeline: {
     PremiereEntry(
         date: .now,

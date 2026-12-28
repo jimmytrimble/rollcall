@@ -9,8 +9,8 @@ import WidgetKit
 import SwiftUI
 
 @main
-struct MovieBuffWidgetsBundle: WidgetBundle {
+struct RollCallWidgetsBundle: WidgetBundle {
     var body: some Widget {
-        MovieBuffWidgets()
+        RollCallWidgets()
     }
 }
