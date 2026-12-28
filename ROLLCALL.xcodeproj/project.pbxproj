@@ -111,19 +111,19 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		41110DDE30126A7700B53591 /* Movie Buff */ = {
+		41110DDE30126A7700B53591 /* ROLLCALL */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "Movie Buff";
+			path = ROLLCALL;
 			sourceTree = "<group>";
 		};
-		41110DEE30126A7900B53591 /* Movie BuffTests */ = {
+		41110DEE30126A7900B53591 /* ROLLCALLTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "Movie BuffTests";
+			path = ROLLCALLTests;
 			sourceTree = "<group>";
 		};
-		41110DF830126A7900B53591 /* Movie BuffUITests */ = {
+		41110DF830126A7900B53591 /* ROLLCALLUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = "Movie BuffUITests";
+			path = ROLLCALLUITests;
 			sourceTree = "<group>";
 		};
 		4135525330D70D51004400D6 /* MovieBuffWidgets */ = {
@@ -208,9 +208,9 @@
 			children = (
 				4135526230D70D62004400D6 /* MovieBuffWidgetsExtension.entitlements */,
 				41110E54301672C000B53591 /* MovieBuffServer */,
-				41110DDE30126A7700B53591 /* Movie Buff */,
-				41110DEE30126A7900B53591 /* Movie BuffTests */,
-				41110DF830126A7900B53591 /* Movie BuffUITests */,
+				41110DDE30126A7700B53591 /* ROLLCALL */,
+				41110DEE30126A7900B53591 /* ROLLCALLTests */,
+				41110DF830126A7900B53591 /* ROLLCALLUITests */,
 				417DDAE230774F30001B4C14 /* ShareExtension */,
 				4135525330D70D51004400D6 /* MovieBuffWidgets */,
 				4135527830DE07C0004400D6 /* SaveActionExtension */,
@@ -263,7 +263,7 @@
 				4135528230DE07C0004400D6 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				41110DDE30126A7700B53591 /* Movie Buff */,
+				41110DDE30126A7700B53591 /* ROLLCALL */,
 			);
 			name = ROLLCALL;
 			packageProductDependencies = (
@@ -287,7 +287,7 @@
 				41110DED30126A7900B53591 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				41110DEE30126A7900B53591 /* Movie BuffTests */,
+				41110DEE30126A7900B53591 /* ROLLCALLTests */,
 			);
 			name = ROLLCALLTests;
 			packageProductDependencies = (
@@ -310,7 +310,7 @@
 				41110DF730126A7900B53591 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				41110DF830126A7900B53591 /* Movie BuffUITests */,
+				41110DF830126A7900B53591 /* ROLLCALLUITests */,
 			);
 			name = ROLLCALLUITests;
 			packageProductDependencies = (
@@ -694,7 +694,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Movie-Buff-Info.plist";
+				INFOPLIST_FILE = "ROLLCALL-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ROLL.CALL;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "ROLL.CALL uses your microphone so you can talk with other members in live audio rooms.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -743,7 +743,7 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = "Movie-Buff-Info.plist";
+				INFOPLIST_FILE = "ROLLCALL-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = ROLL.CALL;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "ROLL.CALL uses your microphone so you can talk with other members in live audio rooms.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -884,7 +884,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = MovieBuffWidgetsExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ROLLCALLWidgetsExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = G4MXLY4M44;
@@ -927,7 +927,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
-				CODE_SIGN_ENTITLEMENTS = MovieBuffWidgetsExtension.entitlements;
+				CODE_SIGN_ENTITLEMENTS = ROLLCALLWidgetsExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = G4MXLY4M44;
