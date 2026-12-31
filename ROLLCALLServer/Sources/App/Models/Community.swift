@@ -47,6 +47,33 @@ final class Community: Model, @unchecked Sendable {
     @OptionalField(key: "current_title") var currentTitle: String?
     @OptionalField(key: "current_year") var currentYear: String?
     @OptionalField(key: "current_poster_url") var currentPosterURL: String?
+    /// "movie" | "series" for the current title, and the season being watched.
+    @OptionalField(key: "current_type") var currentType: String?
+    @OptionalField(key: "current_season") var currentSeason: Int?
+
+    // Club-style header, editable by owners/moderators.
+    /// One-line pitch shown under the name.
+    @OptionalField(key: "tagline") var tagline: String?
+    /// Comma-separated genre/vibe tags (up to 3) shown as pills.
+    @OptionalField(key: "tags") var tags: String?
+    /// Last chat message / post / comment, for the "Last activity" pill.
+    @OptionalField(key: "last_activity_at") var lastActivityAt: Date?
+    /// Bumped on each cover upload (cache-buster); nil = no uploaded cover.
+    @OptionalField(key: "cover_version") var coverVersion: Int?
+
+    var tagList: [String] {
+        (tags ?? "").split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    /// Stamps "something just happened here". Best-effort by design.
+    static func touchActivity(_ communityID: UUID, on db: any Database) async {
+        try? await Community.query(on: db)
+            .filter(\.$id == communityID)
+            .set(\.$lastActivityAt, to: Date())
+            .update()
+    }
 
     var isReviewApproved: Bool { reviewStatus == "approved" }
     @Children(for: \.$community) var memberships: [CommunityMembership]

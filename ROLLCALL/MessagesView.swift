@@ -48,6 +48,8 @@ struct MessagesIconLabel: View {
                     .offset(x: 9, y: -7)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(unread > 0 ? "Messages, \(unread) unread" : "Messages")
     }
 }
 

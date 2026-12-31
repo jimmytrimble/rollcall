@@ -112,16 +112,24 @@ struct ProfileCoverBanner: View {
                             switch phase {
                             case .success(let image):
                                 image.resizable().scaledToFill()
+                                    .frame(maxWidth: .infinity)
+                                    .clipped()
+                            case .failure:
+                                // A poster that can't load takes no space, so its
+                                // neighbors widen instead of leaving a dark gap.
+                                Color.clear.frame(width: 0)
                             default:
                                 Rectangle().fill(Theme.surface)
+                                    .frame(maxWidth: .infinity)
                             }
                         }
-                        .frame(maxWidth: .infinity)
-                        .clipped()
                     }
                 }
+                .frame(maxWidth: .infinity)
                 .saturation(0.85)
                 .blur(radius: 1.5)
+                // If every poster fails, the gold fallback shows through.
+                .background(fallback)
             }
         }
         .overlay(
@@ -235,6 +243,7 @@ struct ProfileToolbarButton: View {
                 }
             }
         }
+        .accessibilityLabel(notifications.incomingRequestCount > 0 ? "Profile, new friend requests" : "Profile")
         .sheet(isPresented: $showing) { ProfileView() }
     }
 }
@@ -311,8 +320,10 @@ struct ProfileView: View {
                                 if let wrapped, wrapped.totalWatched >= 3 {
                                     WrappedTeaserCard(wrapped: wrapped) { showingWrapped = true }
                                 }
-                                InviteFriendsCard()
                                 ProfileContentTabs(profile: profile, selectedTab: $selectedTab)
+                                // Below the user's own content so the watchlist
+                                // stays above the fold.
+                                InviteFriendsCard()
                             }
                         }
                         .padding()
@@ -348,11 +359,17 @@ struct ProfileView: View {
                             }
                         }
                     }
+                    .accessibilityLabel(
+                        notifications.incomingRequestCount > 0
+                            ? "Friends, \(notifications.incomingRequestCount) requests"
+                            : "Friends"
+                    )
                     if !auth.isGuest {
                         NavigationLink(value: ProfileRoute.settings) {
                             Image(systemName: "gearshape.fill")
                                 .foregroundStyle(Theme.accent)
                         }
+                        .accessibilityLabel("Settings")
                     }
                 }
             }
@@ -397,6 +414,7 @@ struct ProfileView: View {
                         ringWidth: 3
                     )
                     .background(Circle().fill(Theme.background))
+                    .avatarZoom(imageData: auth.user?.avatarImageData, label: identityLabel)
                     #if canImport(UIKit)
                     if isEditing {
                         PhotosPicker(selection: $photoItem, matching: .images) {
@@ -407,6 +425,7 @@ struct ProfileView: View {
                                 .background(Theme.accent, in: Circle())
                         }
                         .disabled(isUploadingAvatar)
+                        .accessibilityLabel("Change profile photo")
                     }
                     #endif
                 }
@@ -1032,41 +1051,14 @@ struct ProfileContentTabs: View {
     @State private var showingWatchlist = false
 
     var body: some View {
+        // The stat tiles above (`ProfileStatTiles`) are the tab selector, so
+        // there is no second tab strip here.
         VStack(alignment: .leading, spacing: 14) {
-            threadsTabBar
-
             switch selectedTab {
             case .saved:    savedGrid
             case .comments: commentsList
             case .ratings:  ratingsList
             }
-        }
-    }
-
-    /// Threads/Instagram-style underline tab bar: evenly spaced labels with the
-    /// selected one bolded and underlined, over a full-width hairline.
-    private var threadsTabBar: some View {
-        HStack(spacing: 0) {
-            ForEach(ProfileTab.allCases, id: \.self) { tab in
-                Button {
-                    withAnimation(.snappy(duration: 0.2)) { selectedTab = tab }
-                } label: {
-                    VStack(spacing: 8) {
-                        Text(tab.rawValue)
-                            .font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
-                            .foregroundStyle(selectedTab == tab ? Theme.textPrimary : Theme.textSecondary)
-                        Rectangle()
-                            .fill(selectedTab == tab ? Theme.textPrimary : Color.clear)
-                            .frame(height: 2)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(Theme.divider).frame(height: 0.5)
         }
     }
 

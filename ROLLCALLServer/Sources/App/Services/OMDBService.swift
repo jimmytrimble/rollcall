@@ -44,6 +44,19 @@ struct OMDBService {
         return try response.content.decode(OMDBMovieDetail.self)
     }
 
+    /// Episode list (titles + air dates) for one season of a series.
+    func season(imdbID: String, season: Int) async throws -> OMDBSeason {
+        let response = try await client.get(URI(string: Self.baseURL)) { req in
+            try req.query.encode([
+                "apikey": apiKey,
+                "i": imdbID,
+                "Season": String(season),
+            ])
+        }
+        try validateResponse(response)
+        return try response.content.decode(OMDBSeason.self)
+    }
+
     private func validateResponse(_ response: ClientResponse) throws {
         guard response.status == .ok else {
             throw Abort(.badGateway, reason: "OMDB responded with \(response.status.code)")

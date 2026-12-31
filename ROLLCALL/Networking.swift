@@ -1166,8 +1166,8 @@ final class CommunityService {
     }
 
     func updateChannel(_ communityID: UUID, channelID: UUID, name: String? = nil,
-                       emoji: String? = nil, sortOrder: Int? = nil) async throws -> CommunityChannelDTO {
-        try await client.request(
+                       emoji: String? = nil, sortOrder: Int? = nil) async throws {
+        let _: EmptyResponse = try await client.request(
             path: "/communities/\(communityID.uuidString)/channels/\(channelID.uuidString)",
             method: "PATCH",
             body: UpdateChannelRequest(name: name, emoji: emoji, sortOrder: sortOrder),
@@ -1193,21 +1193,25 @@ final class CommunityService {
         )
     }
 
-    func createMilestone(_ communityID: UUID, title: String, date: String?) async throws -> CommunityMilestoneDTO {
+    func createMilestone(_ communityID: UUID, title: String, date: String?,
+                         spoilerLocked: Bool = false) async throws -> CommunityMilestoneDTO {
         try await client.request(
             path: "/communities/\(communityID.uuidString)/milestones",
             method: "POST",
-            body: CreateMilestoneRequest(title: title, date: date),
+            body: CreateMilestoneRequest(title: title, date: date, spoilerLocked: spoilerLocked),
             authorized: true
         )
     }
 
+    /// `date`: "yyyy-MM-dd", or "" to clear it.
     func updateMilestone(_ communityID: UUID, milestoneID: UUID, title: String? = nil,
-                         date: String? = nil, sortOrder: Int? = nil) async throws -> CommunityMilestoneDTO {
-        try await client.request(
+                         date: String? = nil, sortOrder: Int? = nil,
+                         spoilerLocked: Bool? = nil) async throws {
+        let _: EmptyResponse = try await client.request(
             path: "/communities/\(communityID.uuidString)/milestones/\(milestoneID.uuidString)",
             method: "PATCH",
-            body: UpdateMilestoneRequest(title: title, date: date, sortOrder: sortOrder),
+            body: UpdateMilestoneRequest(title: title, date: date, sortOrder: sortOrder,
+                                         spoilerLocked: spoilerLocked),
             authorized: true
         )
     }
@@ -1226,6 +1230,91 @@ final class CommunityService {
             path: "/communities/\(communityID.uuidString)/milestones/\(milestoneID.uuidString)/threads",
             method: "POST",
             body: CreateThreadRequest(title: title),
+            authorized: true
+        )
+    }
+
+    // MARK: Club features (header, order, read state, progress, shelf, watch plans)
+
+    /// Owner/moderator edit of the community header. Only non-nil fields change.
+    func update(_ communityID: UUID, _ changes: UpdateCommunityRequest) async throws -> CommunityDTO {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)",
+            method: "PATCH",
+            body: changes,
+            authorized: true
+        )
+    }
+
+    func reorderChannels(_ communityID: UUID, ids: [UUID]) async throws {
+        let _: EmptyResponse = try await client.request(
+            path: "/communities/\(communityID.uuidString)/channels/order",
+            method: "PUT",
+            body: ReorderRequest(ids: ids),
+            authorized: true
+        )
+    }
+
+    func reorderMilestones(_ communityID: UUID, ids: [UUID]) async throws {
+        let _: EmptyResponse = try await client.request(
+            path: "/communities/\(communityID.uuidString)/milestones/order",
+            method: "PUT",
+            body: ReorderRequest(ids: ids),
+            authorized: true
+        )
+    }
+
+    /// Clears a chat room's unread badge (nil = the Lobby).
+    func markRoomRead(_ communityID: UUID, channelID: UUID?) async throws {
+        let _: EmptyResponse = try await client.request(
+            path: "/communities/\(communityID.uuidString)/read",
+            method: "POST",
+            body: MarkRoomReadRequest(channelID: channelID),
+            authorized: true
+        )
+    }
+
+    /// Toggles "I've watched this" on a milestone.
+    func toggleMilestoneWatched(_ communityID: UUID, milestoneID: UUID) async throws -> MilestoneProgressDTO {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/milestones/\(milestoneID.uuidString)/watched",
+            method: "POST",
+            authorized: true
+        )
+    }
+
+    /// Queues a title in "Up next". Returns the refreshed structure.
+    func addUpNext(_ communityID: UUID, imdbID: String) async throws -> CommunityStructureDTO {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/shelf",
+            method: "POST",
+            body: AddShelfTitleRequest(imdbID: imdbID),
+            authorized: true
+        )
+    }
+
+    func removeShelfTitle(_ communityID: UUID, itemID: UUID) async throws {
+        let _: EmptyResponse = try await client.request(
+            path: "/communities/\(communityID.uuidString)/shelf/\(itemID.uuidString)",
+            method: "DELETE",
+            authorized: true
+        )
+    }
+
+    func watchPlanOptions(_ communityID: UUID, imdbID: String) async throws -> WatchPlanOptionsDTO {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/watch-plan/options",
+            query: [URLQueryItem(name: "imdbID", value: imdbID)],
+            authorized: true
+        )
+    }
+
+    /// Sets the current title and builds its milestones. Returns the refreshed structure.
+    func createWatchPlan(_ communityID: UUID, _ plan: CreateWatchPlanRequest) async throws -> CommunityStructureDTO {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/watch-plan",
+            method: "POST",
+            body: plan,
             authorized: true
         )
     }

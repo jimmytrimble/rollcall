@@ -236,6 +236,27 @@ enum PushService {
         )
     }
 
+    /// A dated milestone just opened for discussion. Application-scoped: sent
+    /// from the scheduler, no Request.
+    static func sendMilestoneOpen(
+        recipientID: User.IDValue,
+        communityID: UUID,
+        communityName: String,
+        milestoneTitle: String,
+        showTitle: String?,
+        on app: Application
+    ) async {
+        let subject = showTitle.map { "\($0) · \(milestoneTitle)" } ?? milestoneTitle
+        await sendGeneric(
+            to: recipientID,
+            title: communityName,
+            subtitle: nil,
+            body: "\(subject) is open for discussion. Watched it? Come talk. 🎬",
+            payload: CommunityPayload(type: "community_milestone", communityID: communityID.uuidString),
+            on: app
+        )
+    }
+
     static func sendMessageNotification(
         recipientID: User.IDValue,
         senderID: User.IDValue,

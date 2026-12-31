@@ -31,7 +31,12 @@ struct CommunityController: RouteCollection {
             .grouped(UserToken.authenticator(), User.guardMiddleware())
             .grouped("communities")
 
+        // Cover art is fetched by plain image loaders (no auth header). The
+        // bytes are the same public art every member already sees.
+        routes.grouped("communities").get(":communityID", "cover", use: cover)
+
         protected.get(use: list)
+        protected.patch(":communityID", use: update)
         protected.get("suggested", use: suggested)
         protected.get("proposed", use: proposed)
         protected.post(use: propose)
@@ -80,8 +85,10 @@ struct CommunityController: RouteCollection {
             uniquingKeysWith: { first, _ in first }
         )
 
+        let owners = try await Self.owners(of: ids, on: req.db)
         return try communities.map {
-            try CommunityDTO($0, membership: byCommunity[try $0.requireID()])
+            let id = try $0.requireID()
+            return try CommunityDTO($0, membership: byCommunity[id], moderator: owners[id])
         }
     }
 
@@ -127,7 +134,10 @@ struct CommunityController: RouteCollection {
 
         let result = Array(ranked.prefix(12))
         await backfillCovers(result, on: req)
-        return try result.map { try CommunityDTO($0, membership: nil) }
+        let owners = try await Self.owners(of: result.compactMap { $0.id }, on: req.db)
+        return try result.map {
+            try CommunityDTO($0, membership: nil, moderator: owners[try $0.requireID()])
+        }
     }
 
     // MARK: - Detail
@@ -136,7 +146,96 @@ struct CommunityController: RouteCollection {
     func get(req: Request) async throws -> CommunityDTO {
         let (community, membership, _) = try await load(req)
         await backfillCovers([community], on: req)
-        return try CommunityDTO(community, membership: membership)
+        return try await dto(community, membership, on: req.db)
+    }
+
+    // MARK: - Header editing (owner / moderators)
+
+    private static let maxCoverBytes = 600_000
+
+    /// Edits the club header: tagline, description, tags, cover art. Only the
+    /// fields present in the body change.
+    @Sendable
+    func update(req: Request) async throws -> CommunityDTO {
+        let (community, membership, _) = try await load(req)
+        let isMod = membership?.status == CommunityMemberStatus.active.rawValue
+            && (membership?.role == CommunityRole.owner.rawValue
+                || membership?.role == CommunityRole.moderator.rawValue)
+        guard isMod else {
+            throw Abort(.forbidden, reason: "Only the owner or a moderator can edit this community.")
+        }
+        let communityID = try community.requireID()
+        let body = try req.content.decode(UpdateCommunityRequest.self)
+
+        if let raw = body.tagline {
+            let tagline = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard tagline.count <= 80 else {
+                throw Abort(.badRequest, reason: "Keep the tagline to 80 characters.")
+            }
+            community.tagline = tagline.isEmpty ? nil : tagline
+        }
+        if let raw = body.description {
+            let description = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard (10...300).contains(description.count) else {
+                throw Abort(.badRequest, reason: "Describe the community in 10–300 characters.")
+            }
+            community.description = description
+        }
+        if let raw = body.tags {
+            var seen = Set<String>()
+            let tags = raw
+                .map { $0.replacingOccurrences(of: ",", with: " ").trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+            guard tags.count <= 3, tags.allSatisfy({ $0.count <= 20 }) else {
+                throw Abort(.badRequest, reason: "Pick up to 3 tags, 20 characters each.")
+            }
+            community.tags = tags.isEmpty ? nil : tags.joined(separator: ",")
+        }
+        let text = [community.tagline ?? "", community.description, community.tags ?? ""].joined(separator: " ")
+        if ChatContentFilter.firstViolation(in: text) != nil {
+            throw Abort(.badRequest, reason: "Some of that wording isn't allowed here.")
+        }
+
+        if let base64 = body.coverImageBase64 {
+            let existing = try await CommunityCover.query(on: req.db)
+                .filter(\.$community.$id == communityID)
+                .first()
+            if base64.isEmpty {
+                try await existing?.delete(on: req.db)
+                community.coverVersion = nil
+            } else {
+                guard let data = Data(base64Encoded: base64), !data.isEmpty,
+                      data.count <= Self.maxCoverBytes,
+                      data.starts(with: [0xFF, 0xD8]) else {   // JPEG only
+                    throw Abort(.badRequest, reason: "That image didn't work — try a different photo.")
+                }
+                if let existing {
+                    existing.data = data
+                    try await existing.save(on: req.db)
+                } else {
+                    try await CommunityCover(communityID: communityID, data: data).save(on: req.db)
+                }
+                community.coverVersion = (community.coverVersion ?? 0) + 1
+            }
+        }
+
+        try await community.save(on: req.db)
+        return try await dto(community, membership, on: req.db)
+    }
+
+    /// Serves the uploaded cover (JPEG). The client cache-busts with `?v=`.
+    @Sendable
+    func cover(req: Request) async throws -> Response {
+        guard let communityID = req.parameters.get("communityID", as: UUID.self),
+              let cover = try await CommunityCover.query(on: req.db)
+                .filter(\.$community.$id == communityID)
+                .first() else {
+            throw Abort(.notFound)
+        }
+        var headers = HTTPHeaders()
+        headers.contentType = .jpeg
+        headers.replaceOrAdd(name: .cacheControl, value: "public, max-age=31536000, immutable")
+        return Response(status: .ok, headers: headers, body: .init(data: cover.data))
     }
 
     // MARK: - Join / leave
@@ -153,7 +252,7 @@ struct CommunityController: RouteCollection {
             if existing.status == CommunityMemberStatus.banned.rawValue {
                 throw Abort(.forbidden, reason: "You can't join this community")
             }
-            return try CommunityDTO(community, membership: existing)   // already a member
+            return try await dto(community, existing, on: req.db)   // already a member
         }
 
         if !user.isPremium {
@@ -189,7 +288,7 @@ struct CommunityController: RouteCollection {
         try await membership.save(on: req.db)
         community.memberCount += 1
         try await community.save(on: req.db)
-        return try CommunityDTO(community, membership: membership)
+        return try await dto(community, membership, on: req.db)
     }
 
     @Sendable
@@ -214,7 +313,7 @@ struct CommunityController: RouteCollection {
         }
         membership.acceptedGuidelinesAt = Date()
         try await membership.save(on: req.db)
-        return try CommunityDTO(community, membership: membership)
+        return try await dto(community, membership, on: req.db)
     }
 
     // MARK: - Proposals (Phase 1b: user-created communities)
@@ -491,6 +590,14 @@ struct CommunityController: RouteCollection {
         community.status = CommunityStatus.live.rawValue
         try await community.save(on: req.db)
 
+        // Starter rooms, so the new owner never faces an empty layout.
+        let channelCount = try await CommunityChannel.query(on: req.db)
+            .filter(\.$community.$id == communityID)
+            .count()
+        if channelCount == 0 {
+            try await CommunityChannel.seedDefaults(for: communityID, on: req.db)
+        }
+
         // Everyone who voted gets a seat; the proposer owns the room.
         var joined = 0
         for vote in votes {
@@ -623,6 +730,32 @@ struct CommunityController: RouteCollection {
     }
 
     // MARK: - Helpers
+
+    /// The owner of each community, for the "Moderated by" line.
+    static func owners(of communityIDs: [UUID], on db: any Database) async throws -> [UUID: User] {
+        guard !communityIDs.isEmpty else { return [:] }
+        let memberships = try await CommunityMembership.query(on: db)
+            .filter(\.$community.$id ~~ communityIDs)
+            .filter(\.$role == CommunityRole.owner.rawValue)
+            .filter(\.$status == CommunityMemberStatus.active.rawValue)
+            .with(\.$user)
+            .all()
+        return Dictionary(
+            memberships.map { ($0.$community.id, $0.user) },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
+    /// Single-community DTO, including the moderator and their avatar.
+    private func dto(
+        _ community: Community, _ membership: CommunityMembership?, on db: any Database
+    ) async throws -> CommunityDTO {
+        let id = try community.requireID()
+        let owner = try await Self.owners(of: [id], on: db)[id]
+        return try CommunityDTO(
+            community, membership: membership, moderator: owner, includeModeratorAvatar: true
+        )
+    }
 
     /// Lazily resolve TMDb backdrop cover art for official communities that don't have a
     /// cover yet, caching the URL in `coverImageURL` so it's only fetched once. Resolves

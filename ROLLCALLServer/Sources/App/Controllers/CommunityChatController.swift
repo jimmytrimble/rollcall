@@ -40,6 +40,12 @@ struct CommunityChatController: RouteCollection {
 
         let hidden = try await hiddenUserIDs(for: userID, on: req.db)
         let messages = try await query.limit(pageSize).all()
+        // Opening a room (first page) counts as reading it.
+        if req.query[UUID.self, at: "before"] == nil {
+            await CommunityReadMarker.touch(
+                communityID: try community.requireID(), userID: userID, channelID: channelID, on: req.db
+            )
+        }
         return try messages
             .filter { !hidden.contains($0.$user.id) }
             .reversed()
@@ -149,6 +155,7 @@ struct CommunityChatController: RouteCollection {
                 communityID: communityID, userID: userID, content: content, channelID: channelID
             )
             try await message.save(on: req.db)
+            await Community.touchActivity(communityID, on: req.db)
             let dto = CommunityMessageDTO(
                 id: try message.requireID(),
                 authorID: userID,

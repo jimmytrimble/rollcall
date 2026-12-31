@@ -152,6 +152,7 @@ struct PublicProfileView: View {
                     ringWidth: 3
                 )
                 .background(Circle().fill(Theme.background))
+                .avatarZoom(imageData: profile.user.avatarImageData, label: profile.user.displayLabel)
                 .padding(.leading, 12)
                 .offset(y: 42)
             }

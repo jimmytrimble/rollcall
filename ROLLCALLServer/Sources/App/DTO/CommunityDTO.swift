@@ -16,8 +16,31 @@ struct CommunityDTO: Content {
     let isMember: Bool
     let myRole: String?
     let hasAcceptedGuidelines: Bool
+    /// One-line pitch under the name (nil until a moderator writes one).
+    let tagline: String?
+    /// Up to three genre/vibe pills.
+    let tags: [String]
+    /// Last chat message, post, or comment.
+    let lastActivityAt: Date?
+    /// Non-nil when a moderator uploaded cover art: fetch
+    /// `/communities/:id/cover?v=<version>` instead of `coverImageURL`.
+    let coverVersion: Int?
+    /// The owner, for the "Moderated by" line. nil = unowned (official, no members yet).
+    let moderatorID: UUID?
+    let moderatorName: String?
+    /// Only filled on single-community responses (never in lists).
+    let moderatorAvatarBase64: String?
 
-    init(_ community: Community, membership: CommunityMembership?) throws {
+    init(_ community: Community, membership: CommunityMembership?,
+         moderator: User? = nil, includeModeratorAvatar: Bool = false) throws {
+        self.tagline = community.tagline
+        self.tags = community.tagList
+        self.lastActivityAt = community.lastActivityAt
+        self.coverVersion = community.coverVersion
+        self.moderatorID = moderator?.id
+        self.moderatorName = moderator?.displayName
+        self.moderatorAvatarBase64 = includeModeratorAvatar
+            ? moderator?.avatarData?.base64EncodedString() : nil
         self.id = try community.requireID()
         self.name = community.name
         self.slug = community.slug
@@ -72,6 +95,16 @@ struct CreateCommunityProposalRequest: Content {
 struct ReviewProposalRequest: Content {
     let approve: Bool
     let reason: String
+}
+
+/// Owner/moderator edit of the community header. Every field is optional —
+/// only what's present changes. An empty `coverImageBase64` removes the
+/// uploaded cover.
+struct UpdateCommunityRequest: Content {
+    let tagline: String?
+    let description: String?
+    let tags: [String]?
+    let coverImageBase64: String?
 }
 
 struct CommunityReportRequest: Content {
@@ -257,6 +290,8 @@ struct CommunityChannelDTO: Content {
     let emoji: String
     let sortOrder: Int
     let messageCount: Int
+    /// Messages from other members since the caller last opened the room.
+    let unreadCount: Int
 }
 
 /// One discussion thread under a milestone (backed by a board post).
@@ -269,10 +304,18 @@ struct CommunityThreadDTO: Content {
 struct CommunityMilestoneDTO: Content {
     let id: UUID
     let title: String
-    /// Optional display date, "yyyy-MM-dd".
+    /// Optional "yyyy-MM-dd": the day the milestone opens (air date or schedule).
     let date: String?
     let sortOrder: Int
     let threads: [CommunityThreadDTO]
+    /// Episode range for series watch plans.
+    let season: Int?
+    let episodeStart: Int?
+    let episodeEnd: Int?
+    /// Threads stay hidden until the member marks the milestone watched.
+    let spoilerLocked: Bool
+    let watchedByMe: Bool
+    let watchedCount: Int
 }
 
 struct CurrentlyWatchingDTO: Content {
@@ -280,6 +323,26 @@ struct CurrentlyWatchingDTO: Content {
     let title: String
     let year: String?
     let posterURL: String?
+    /// "movie" | "series"
+    let type: String?
+    let season: Int?
+}
+
+/// A queued or finished title on the community shelf.
+struct CommunityShelfTitleDTO: Content {
+    let id: UUID
+    let imdbID: String
+    let title: String
+    let year: String?
+    let posterURL: String?
+
+    init(_ item: CommunityShelfTitle) throws {
+        self.id = try item.requireID()
+        self.imdbID = item.imdbID
+        self.title = item.title
+        self.year = item.year
+        self.posterURL = item.posterURL
+    }
 }
 
 /// The whole customizable layout of a community in one response.
@@ -287,6 +350,10 @@ struct CommunityStructureDTO: Content {
     let channels: [CommunityChannelDTO]
     let currentlyWatching: CurrentlyWatchingDTO?
     let milestones: [CommunityMilestoneDTO]
+    let upNext: [CommunityShelfTitleDTO]
+    let watched: [CommunityShelfTitleDTO]
+    /// Active members, for "12 of 40 watched" progress.
+    let memberCount: Int
     /// Caller is the owner or a moderator and may customize the layout.
     let canEdit: Bool
 }
@@ -302,6 +369,11 @@ struct UpdateChannelRequest: Content {
     let sortOrder: Int?
 }
 
+/// New top-to-bottom order for rooms or milestones.
+struct ReorderRequest: Content {
+    let ids: [UUID]
+}
+
 /// nil / empty imdbID clears the card.
 struct SetCurrentlyWatchingRequest: Content {
     let imdbID: String?
@@ -311,16 +383,62 @@ struct CreateMilestoneRequest: Content {
     let title: String
     /// Optional "yyyy-MM-dd".
     let date: String?
+    let spoilerLocked: Bool?
 }
 
 struct UpdateMilestoneRequest: Content {
     let title: String?
     let date: String?
     let sortOrder: Int?
+    let spoilerLocked: Bool?
 }
 
 struct CreateThreadRequest: Content {
     let title: String
+}
+
+struct MarkRoomReadRequest: Content {
+    /// nil = the Lobby.
+    let channelID: UUID?
+}
+
+struct MilestoneProgressDTO: Content {
+    let watchedByMe: Bool
+    let watchedCount: Int
+}
+
+struct AddShelfTitleRequest: Content {
+    let imdbID: String
+}
+
+/// What the watch-plan sheet can offer for a picked title.
+struct WatchPlanOptionsDTO: Content {
+    let imdbID: String
+    let title: String
+    /// "movie" | "series"
+    let type: String
+    /// Series only.
+    let totalSeasons: Int?
+    /// Movies that belong to a film series: its name and film count.
+    let collectionName: String?
+    let collectionCount: Int?
+}
+
+/// Sets the community's current title and builds its milestones in one go.
+struct CreateWatchPlanRequest: Content {
+    let imdbID: String
+    /// Series: which season to schedule (default 1).
+    let season: Int?
+    /// Series: episodes per milestone. 0 = the whole season in one milestone.
+    let episodesPerMilestone: Int?
+    /// Movies: true = one milestone per film in the title's collection.
+    let wholeCollection: Bool?
+    /// "airDates" | "weekly" | "daily" | "none" (default "weekly").
+    let pace: String?
+    /// "yyyy-MM-dd" the schedule starts (default today, UTC).
+    let startDate: String?
+    /// false = set the title only, leave milestones alone.
+    let buildMilestones: Bool?
 }
 
 // MARK: - Community chat

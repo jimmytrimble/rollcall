@@ -53,7 +53,15 @@ struct CommunityDetailView: View {
 
     /// Customizable layout: chat rooms, currently watching, milestones.
     @State private var structure: CommunityStructureDTO?
-    @State private var showingStructureEditor = false
+    /// Moderator edit mode: the page's own cards become their editors.
+    @State private var isEditing = false
+    @State private var showingHeaderEditor = false
+    /// Title to prefill when "Watch together" opens the premiere planner.
+    @State private var premierePreselect: MovieSummary?
+    /// Fold state of the secondary sections, keyed by title. Sections with
+    /// nothing in them start folded so the page stays calm.
+    @State private var expandedSections: [String: Bool] = [:]
+    @State private var hasAppeared = false
 
     private let service = CommunityService()
 
@@ -65,16 +73,26 @@ struct CommunityDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                banner
+                CommunityHeaderView(community: current)
                 joinButton
-                if current.isMember {
-                    chatRoomsSection
-                    if let watching = structure?.currentlyWatching {
-                        section(title: "Currently watching") {
-                            CurrentlyWatchingCard(watching: watching)
+                CommunityPillsRow(community: current)
+                if isEditing {
+                    editingBar
+                }
+                if structure != nil {
+                    CommunityClubSections(
+                        community: current,
+                        structure: structureBinding,
+                        isEditing: $isEditing,
+                        onWatchTogether: { movie in
+                            premierePreselect = movie
+                            showingPlanEvent = true
                         }
-                    }
-                    milestonesList
+                    )
+                } else if current.isMember {
+                    chatSection   // classic doorway while the layout loads
+                }
+                if current.isMember {
                     boardSection
                     CommunityPollCard(community: current)
                     eventsSection
@@ -99,9 +117,6 @@ struct CommunityDetailView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardStyle(cornerRadius: 14)
                 }
-                if !current.isMember {
-                    comingSoon
-                }
             }
             .padding()
         }
@@ -124,9 +139,10 @@ struct CommunityDetailView: View {
                     }
                     if structure?.canEdit == true {
                         Button {
-                            showingStructureEditor = true
+                            withAnimation(.snappy(duration: 0.25)) { isEditing.toggle() }
                         } label: {
-                            Label("Customize community", systemImage: "slider.horizontal.3")
+                            Label(isEditing ? "Done editing" : "Edit community",
+                                  systemImage: isEditing ? "checkmark" : "slider.horizontal.3")
                         }
                     }
                     Button {
@@ -193,15 +209,13 @@ struct CommunityDetailView: View {
         .navigationDestination(for: CommunityThreadRoute.self) { route in
             CommunityThreadLoaderView(route: route)
         }
-        .sheet(isPresented: $showingStructureEditor) {
-            if let structure {
-                CommunityStructureEditorSheet(community: current, structure: structure) { updated in
-                    self.structure = updated
-                }
+        .sheet(isPresented: $showingHeaderEditor) {
+            CommunityHeaderEditorSheet(community: current) { updated in
+                current = updated
             }
         }
-        .sheet(isPresented: $showingPlanEvent) {
-            PlanPremiereSheet { title, imdbID, poster, startsAt in
+        .sheet(isPresented: $showingPlanEvent, onDismiss: { premierePreselect = nil }) {
+            PlanPremiereSheet(preselected: premierePreselect) { title, imdbID, poster, startsAt in
                 await createEvent(movieTitle: title, imdbID: imdbID, posterURL: poster, startsAt: startsAt)
             }
         }
@@ -214,6 +228,15 @@ struct CommunityDetailView: View {
                 onClose: { Task { await loadRooms() } }
             )
         }
+        .onAppear {
+            // Coming back from a chat room or thread: refresh unread badges and
+            // comment counts (after a beat, so the room's "read" stamp lands first).
+            guard hasAppeared else { hasAppeared = true; return }
+            Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                await loadStructure()
+            }
+        }
         .task {
             await refresh()
             await loadStructure()
@@ -225,50 +248,62 @@ struct CommunityDetailView: View {
 
     // MARK: - Structure (chat rooms, currently watching, milestones)
 
-    /// Chat rooms list when the community has a custom layout; the classic
-    /// single chat doorway while it loads (or when there's just the Lobby).
-    @ViewBuilder
-    private var chatRoomsSection: some View {
-        if let structure, structure.channels.count > 1 || structure.canEdit {
-            section(title: "Chat rooms") {
-                VStack(spacing: 8) {
-                    ForEach(structure.channels) { channel in
-                        NavigationLink(value: CommunityChatRoute(community: current, channel: channel)) {
-                            ChatRoomRow(channel: channel)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    if structure.canEdit {
-                        Button { showingStructureEditor = true } label: {
-                            sectionCTALabel("Customize rooms & milestones", icon: "slider.horizontal.3")
-                        }
-                        .buttonStyle(PressableButtonStyle())
-                    }
-                }
-            }
-        } else {
-            chatSection
-        }
+    /// Non-optional view of `structure` for the sections (only built once loaded).
+    private var structureBinding: Binding<CommunityStructureDTO> {
+        Binding(
+            get: {
+                structure ?? CommunityStructureDTO(
+                    channels: [], currentlyWatching: nil, milestones: [], canEdit: false
+                )
+            },
+            set: { structure = $0 }
+        )
     }
 
-    @ViewBuilder
-    private var milestonesList: some View {
-        if let structure {
-            ForEach(structure.milestones) { milestone in
-                CommunityMilestoneCard(community: current, milestone: milestone)
+    /// Shown while a moderator is editing: what mode this is, and the way out.
+    private var editingBar: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "slider.horizontal.3")
+                .font(.subheadline.weight(.bold)).foregroundStyle(Theme.gold)
+            Text("Editing")
+                .font(.subheadline.weight(.bold)).foregroundStyle(Theme.textPrimary)
+            Spacer()
+            Button { showingHeaderEditor = true } label: {
+                Text("Edit header")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.gold)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(Theme.gold.opacity(0.12), in: Capsule())
             }
+            .buttonStyle(.plain)
+            Button {
+                withAnimation(.snappy(duration: 0.25)) { isEditing = false }
+            } label: {
+                Text("Done")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.onAccent)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(Theme.accentGradient, in: Capsule())
+            }
+            .buttonStyle(.plain)
         }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Theme.gold.opacity(0.10), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Theme.gold.opacity(0.35), lineWidth: 1)
+        )
     }
 
+    /// Open to non-members too — it doubles as the pre-join preview.
     private func loadStructure() async {
-        guard current.isMember else { return }
         structure = (try? await service.structure(current.id)) ?? structure
     }
 
     // MARK: - Premiere nights
 
     private var eventsSection: some View {
-        section(title: "Premiere nights") {
+        foldingSection(title: "Premiere nights", count: events.count) {
             VStack(alignment: .leading, spacing: 10) {
                 if events.isEmpty {
                     sectionEmptyCard(
@@ -336,7 +371,7 @@ struct CommunityDetailView: View {
     // MARK: - Community watch parties
 
     private var partiesSection: some View {
-        section(title: "Watch parties") {
+        foldingSection(title: "Watch parties", count: parties.count) {
             VStack(alignment: .leading, spacing: 10) {
                 if parties.isEmpty {
                     sectionEmptyCard(
@@ -452,7 +487,7 @@ struct CommunityDetailView: View {
     // MARK: - Audio rooms
 
     private var roomsSection: some View {
-        section(title: "Live audio rooms") {
+        foldingSection(title: "Live audio rooms", count: rooms.count) {
             VStack(alignment: .leading, spacing: 10) {
                 if rooms.isEmpty {
                     sectionEmptyCard(
@@ -492,25 +527,6 @@ struct CommunityDetailView: View {
         }
     }
 
-    private var banner: some View {
-        ZStack(alignment: .bottomLeading) {
-            CommunityCoverBackground(community: current, iconSize: 150, iconOpacity: 0.16)
-            LinearGradient(colors: [.clear, .black.opacity(0.6)], startPoint: .center, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 4) {
-                if current.isOfficial {
-                    Label("Official community", systemImage: "checkmark.seal.fill")
-                        .font(.caption2.weight(.bold)).foregroundStyle(.white)
-                }
-                Text(current.name).font(.title.weight(.black)).foregroundStyle(.white)
-                Text("\(current.category) · \(current.memberCount) member\(current.memberCount == 1 ? "" : "s")")
-                    .font(.caption).foregroundStyle(.white.opacity(0.85))
-            }
-            .padding(16)
-        }
-        .frame(height: 160)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-    }
-
     @ViewBuilder
     private var joinButton: some View {
         if current.isMember {
@@ -535,18 +551,6 @@ struct CommunityDetailView: View {
             .buttonStyle(PressableButtonStyle())
             .disabled(isWorking)
         }
-    }
-
-    private var comingSoon: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("Live chat for members", systemImage: "bubble.left.and.bubble.right.fill")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
-            Text("Join to chat live with members. Anyone who breaks the guidelines can be reported, blocked, and removed.")
-                .font(.caption).foregroundStyle(Theme.textSecondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .cardStyle(cornerRadius: 14)
     }
 
     /// Prominent doorway into the live chat — the community's main hangout.
@@ -612,6 +616,29 @@ struct CommunityDetailView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.sectionTitle).foregroundStyle(Theme.textPrimary)
             content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A secondary section that folds to a single title row. Starts open only
+    /// when it has something in it; the count shows while it's folded.
+    @ViewBuilder
+    private func foldingSection<Content: View>(
+        title: String, count: Int, @ViewBuilder content: () -> Content
+    ) -> some View {
+        let isExpanded = Binding(
+            get: { expandedSections[title] ?? (count > 0) },
+            set: { expandedSections[title] = $0 }
+        )
+        VStack(alignment: .leading, spacing: 12) {
+            ClubCardHeader(title: title, isExpanded: isExpanded) {
+                if !isExpanded.wrappedValue, count > 0 {
+                    CountBadge(count: count, highlighted: false)
+                }
+            }
+            if isExpanded.wrappedValue {
+                content()
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1237,6 +1264,8 @@ struct PremiereEventRow: View {
 
 /// Plan a premiere night: search the title, pick the night, done.
 struct PlanPremiereSheet: View {
+    /// Skips the search step when the planner is opened for a known title.
+    var preselected: MovieSummary? = nil
     /// (movieTitle, imdbID, posterURL, startsAt)
     let onCreate: (String, String?, String?, Date) async -> Void
 
@@ -1290,6 +1319,9 @@ struct PlanPremiereSheet: View {
                     }
                     .padding()
                 }
+            }
+            .onAppear {
+                if selected == nil, let preselected { selected = preselected }
             }
             .navigationTitle("Premiere Night")
             #if os(iOS)

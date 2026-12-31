@@ -85,6 +85,52 @@ nonisolated struct CommunityDTO: Codable, Identifiable, Hashable {
     let isMember: Bool
     let myRole: String?
     let hasAcceptedGuidelines: Bool
+    // Club header (all optional so older server builds still decode).
+    /// One-line pitch under the name.
+    var tagline: String? = nil
+    /// Up to three genre/vibe pills.
+    var tags: [String]? = nil
+    var lastActivityAt: Date? = nil
+    /// Non-nil when a moderator uploaded cover art.
+    var coverVersion: Int? = nil
+    var moderatorID: UUID? = nil
+    var moderatorName: String? = nil
+    /// Only present on single-community responses.
+    var moderatorAvatarBase64: String? = nil
+
+    /// Uploaded cover when there is one, else the server-picked artwork.
+    var resolvedCoverURL: URL? {
+        if let coverVersion {
+            var url = Config.apiBaseURL.appendingPathComponent("communities/\(id.uuidString)/cover")
+            url.append(queryItems: [URLQueryItem(name: "v", value: String(coverVersion))])
+            return url
+        }
+        return coverImageURL.flatMap { URL(string: $0) }
+    }
+
+    var moderatorAvatarData: Data? {
+        moderatorAvatarBase64.flatMap { Data(base64Encoded: $0) }
+    }
+
+    var isModerator: Bool { myRole == "owner" || myRole == "moderator" }
+
+    /// "Last activity 1h ago" — nil when nothing has happened yet.
+    var lastActivityLabel: String? {
+        guard let lastActivityAt else { return nil }
+        let seconds = Date().timeIntervalSince(lastActivityAt)
+        if seconds < 90 { return "Active now" }
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return "Active " + formatter.localizedString(for: lastActivityAt, relativeTo: Date())
+    }
+}
+
+nonisolated struct UpdateCommunityRequest: Codable {
+    var tagline: String? = nil
+    var description: String? = nil
+    var tags: [String]? = nil
+    /// Base64 JPEG; empty string removes the uploaded cover.
+    var coverImageBase64: String? = nil
 }
 
 // MARK: - Community board (forum)
@@ -1005,6 +1051,8 @@ nonisolated struct CommunityChannelDTO: Codable, Identifiable, Hashable {
     let emoji: String
     let sortOrder: Int
     let messageCount: Int
+    /// Messages from other members since you last opened the room.
+    var unreadCount: Int? = nil
 }
 
 /// One discussion thread under a milestone (backed by a board post).
@@ -1019,13 +1067,65 @@ nonisolated struct CommunityThreadDTO: Codable, Identifiable, Hashable {
 nonisolated struct CommunityMilestoneDTO: Codable, Identifiable, Hashable {
     let id: UUID
     let title: String
-    /// Optional display date, "yyyy-MM-dd".
+    /// Optional "yyyy-MM-dd": the day the milestone opens for discussion.
     let date: String?
     let sortOrder: Int
     let threads: [CommunityThreadDTO]
+    var season: Int? = nil
+    var episodeStart: Int? = nil
+    var episodeEnd: Int? = nil
+    /// Threads stay hidden until you mark the milestone watched.
+    var spoilerLocked: Bool? = nil
+    var watchedByMe: Bool? = nil
+    var watchedCount: Int? = nil
+
+    var isSpoilerLocked: Bool { spoilerLocked ?? false }
+    var isWatchedByMe: Bool { watchedByMe ?? false }
+
+    /// The opening day in the viewer's calendar (nil when undated). The
+    /// stored value is a calendar day, not an instant, so it's rebuilt locally.
+    var opensOn: Date? {
+        guard let date else { return nil }
+        let parts = date.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    }
+
+    /// Dated in the future — not open for discussion yet.
+    var isUpcoming: Bool {
+        guard let opensOn else { return false }
+        return opensOn > Date()
+    }
 }
 
 nonisolated struct CurrentlyWatchingDTO: Codable, Hashable {
+    let imdbID: String
+    let title: String
+    let year: String?
+    let posterURL: String?
+    /// "movie" | "series"
+    var type: String? = nil
+    var season: Int? = nil
+
+    var posterAsURL: URL? {
+        guard let posterURL, posterURL != "N/A" else { return nil }
+        return URL(string: posterURL)
+    }
+
+    var summary: MovieSummary {
+        MovieSummary(title: title, year: year, imdbID: imdbID, type: type, poster: posterURL)
+    }
+
+    /// "Season 2 · 2011–2019" style subtitle.
+    var subtitle: String? {
+        let parts = [season.map { "Season \($0)" }, year].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+}
+
+/// A queued or finished title on the community shelf.
+nonisolated struct CommunityShelfTitleDTO: Codable, Identifiable, Hashable {
+    let id: UUID
     let imdbID: String
     let title: String
     let year: String?
@@ -1043,9 +1143,12 @@ nonisolated struct CurrentlyWatchingDTO: Codable, Hashable {
 
 /// The whole customizable layout of a community in one response.
 nonisolated struct CommunityStructureDTO: Codable, Hashable {
-    let channels: [CommunityChannelDTO]
+    var channels: [CommunityChannelDTO]
     let currentlyWatching: CurrentlyWatchingDTO?
-    let milestones: [CommunityMilestoneDTO]
+    var milestones: [CommunityMilestoneDTO]
+    var upNext: [CommunityShelfTitleDTO]? = nil
+    var watched: [CommunityShelfTitleDTO]? = nil
+    var memberCount: Int? = nil
     /// Caller is the owner or a moderator and may customize the layout.
     let canEdit: Bool
 }
@@ -1061,6 +1164,10 @@ nonisolated struct UpdateChannelRequest: Codable {
     let sortOrder: Int?
 }
 
+nonisolated struct ReorderRequest: Codable {
+    let ids: [UUID]
+}
+
 /// nil / empty imdbID clears the card.
 nonisolated struct SetCurrentlyWatchingRequest: Codable {
     let imdbID: String?
@@ -1069,16 +1176,56 @@ nonisolated struct SetCurrentlyWatchingRequest: Codable {
 nonisolated struct CreateMilestoneRequest: Codable {
     let title: String
     let date: String?   // "yyyy-MM-dd"
+    var spoilerLocked: Bool? = nil
 }
 
 nonisolated struct UpdateMilestoneRequest: Codable {
     let title: String?
     let date: String?
     let sortOrder: Int?
+    var spoilerLocked: Bool? = nil
 }
 
 nonisolated struct CreateThreadRequest: Codable {
     let title: String
+}
+
+nonisolated struct MarkRoomReadRequest: Codable {
+    let channelID: UUID?
+}
+
+nonisolated struct MilestoneProgressDTO: Codable {
+    let watchedByMe: Bool
+    let watchedCount: Int
+}
+
+nonisolated struct AddShelfTitleRequest: Codable {
+    let imdbID: String
+}
+
+/// What the watch-plan sheet can offer for a picked title.
+nonisolated struct WatchPlanOptionsDTO: Codable, Hashable {
+    let imdbID: String
+    let title: String
+    /// "movie" | "series"
+    let type: String
+    let totalSeasons: Int?
+    let collectionName: String?
+    let collectionCount: Int?
+
+    var isSeries: Bool { type == "series" }
+}
+
+nonisolated struct CreateWatchPlanRequest: Codable {
+    let imdbID: String
+    var season: Int? = nil
+    /// Series: episodes per milestone; 0 = whole season in one milestone.
+    var episodesPerMilestone: Int? = nil
+    var wholeCollection: Bool? = nil
+    /// "airDates" | "weekly" | "daily" | "none"
+    var pace: String? = nil
+    var startDate: String? = nil
+    var buildMilestones: Bool? = nil
 }
 
 // MARK: - Premiere Nights

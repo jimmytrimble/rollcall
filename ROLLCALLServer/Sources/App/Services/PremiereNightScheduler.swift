@@ -64,6 +64,58 @@ enum PremiereNightScheduler {
         }
 
         await closeDuePolls(app)
+        await announceOpenMilestones(app)
+    }
+
+    // MARK: - Milestone "now open" pushes
+
+    /// Tells members when a dated milestone opens for discussion. Fires from
+    /// 16:00 UTC on the milestone's day (morning across the Americas) and
+    /// catches up on yesterday's if the server was down. Claim-first, like
+    /// premiere nights, so a reboot can't double-send.
+    private static func announceOpenMilestones(_ app: Application) async {
+        let now = Date()
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .gmt
+        let today = CommunityStructureController.dayString(now)
+        let yesterday = CommunityStructureController.dayString(now.addingTimeInterval(-86_400))
+        var days = [yesterday]
+        if calendar.component(.hour, from: now) >= 16 { days.append(today) }
+
+        do {
+            let due = try await CommunityMilestone.query(on: app.db)
+                .filter(\.$date ~~ days)
+                .filter(\.$notifiedAt == nil)
+                .with(\.$community)
+                .all()
+            for milestone in due {
+                milestone.notifiedAt = now
+                try await milestone.save(on: app.db)   // claim before sending
+                // Milestones dated on (or before) the day they were created
+                // are already open — nothing to announce.
+                if let created = milestone.createdAt,
+                   CommunityStructureController.dayString(created) >= (milestone.date ?? "") { continue }
+                let community = milestone.community
+                guard community.status == CommunityStatus.live.rawValue else { continue }
+                let communityID = try community.requireID()
+                let members = try await CommunityMembership.query(on: app.db)
+                    .filter(\.$community.$id == communityID)
+                    .filter(\.$status == CommunityMemberStatus.active.rawValue)
+                    .all()
+                for member in members {
+                    await PushService.sendMilestoneOpen(
+                        recipientID: member.$user.id,
+                        communityID: communityID,
+                        communityName: community.name,
+                        milestoneTitle: milestone.title,
+                        showTitle: community.currentTitle,
+                        on: app
+                    )
+                }
+            }
+        } catch {
+            app.logger.warning("Milestone announcer tick failed: \(error)")
+        }
     }
 
     // MARK: - Weekly poll → premiere night

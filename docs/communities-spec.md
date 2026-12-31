@@ -105,3 +105,43 @@ Authenticated-but-free; **limits** enforced inline (not via `PremiumMiddleware`)
 - Chat retention/pagination from day one.
 - 17+ age rating + documented report→remove workflow are required for approval.
 - Multi-PR feature: TestFlight milestones 1–2 before chat.
+
+## 11. Club layout (Dec 2026)
+
+The community home is a club-style page. Moderators (owner + moderators) build it
+in place; members get a foldable read view.
+
+**Page order:** header (square cover, name, tagline, "Moderated by") → join →
+pills (members, last activity, up to 3 tags) → Chat rooms card → watching shelf
+(Currently watching hero, Up next, Watched) → milestone cards → board, poll,
+premiere nights, watch parties, audio rooms (these fold; empty ones start folded)
+→ About → guidelines. Non-members see rooms and milestones as a locked preview.
+
+**Edit mode:** "Edit community" in the ⋯ menu flips `isEditing`. The same cards
+become their editors (add/rename/reorder/delete rooms, add/reorder/delete
+milestones, add threads, toggle spoiler lock, shelf actions). "Edit header" opens
+`CommunityHeaderEditorSheet` (cover upload, tagline, about, tags).
+
+**Watch plans:** `POST /communities/:id/watch-plan` sets the current title and
+rebuilds milestones from it. Series → Kickoff + one milestone per N episodes of a
+season (threads = episodes, from OMDB). Movie in a TMDb collection with
+`wholeCollection` → one milestone per film. Single movie → Kickoff + "Spoiler
+talk". Pace: `weekly` | `daily` | `airDates` | `none`. Replacing a plan deletes
+empty threads; threads with comments move to the board. The outgoing title is
+filed under Watched.
+
+**Spoiler locks & progress:** a locked milestone hides its threads until the
+member taps "I've watched it" (`POST …/milestones/:id/watched`, a toggle). The
+gate is client-side by design (self-declared). A milestone dated in the future is
+closed until that day; `PremiereNightScheduler` pushes "now open" to members from
+16:00 UTC on the day.
+
+**Other endpoints:** `PATCH /communities/:id` (header), `GET
+/communities/:id/cover` (public JPEG, cache-busted with `?v=coverVersion`),
+`PUT …/channels/order`, `PUT …/milestones/order`, `POST …/read` (room read
+marker → unread badges), `POST|DELETE …/shelf`, `GET …/watch-plan/options`.
+
+**Migrations:** `AddCommunityHeaderFields` is registered before
+`SeedOfficialCommunities` on purpose — migrations that read the `Community` model
+select every model column, so new `communities` columns must be added by a
+migration registered before them.

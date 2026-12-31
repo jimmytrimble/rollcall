@@ -220,7 +220,12 @@ struct CommunityChatView: View {
             }
         }
         .task { await socket.start() }
-        .onDisappear { socket.stop() }
+        .onDisappear {
+            socket.stop()
+            // Everything seen while the room was open counts as read.
+            let communityID = community.id, channelID = channel?.id
+            Task { try? await CommunityService().markRoomRead(communityID, channelID: channelID) }
+        }
         .sheet(item: $reportingMessage) { message in
             CommunityReportSheet(communityName: community.name) { reason in
                 await reportMessage(message, reason: reason)

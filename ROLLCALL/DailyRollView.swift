@@ -130,20 +130,15 @@ struct DailyRollCard: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            ZStack(alignment: .trailing) {
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.14, green: 0.11, blue: 0.04),
-                        Color(red: 0.05, green: 0.04, blue: 0.03)
-                    ],
-                    startPoint: .topLeading, endPoint: .bottomTrailing
-                )
-                Image(systemName: "film")
-                    .font(.system(size: 74, weight: .light))
-                    .foregroundStyle(Theme.gold.opacity(0.10))
-                    .rotationEffect(.degrees(-14))
-                    .offset(x: 14, y: 6)
-            }
+            // Plain gradient — a watermark here sat behind the Play chip and
+            // made it look smudged.
+            LinearGradient(
+                colors: [
+                    Color(red: 0.14, green: 0.11, blue: 0.04),
+                    Color(red: 0.05, green: 0.04, blue: 0.03)
+                ],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
             .clipShape(RoundedRectangle(cornerRadius: Theme.Metrics.card, style: .continuous))
         }
         .overlay(

@@ -164,6 +164,7 @@ struct CommunityBoardController: RouteCollection {
         }
 
         try await post.save(on: req.db)
+        await Community.touchActivity(try ctx.community.requireID(), on: req.db)
         post.$author.value = ctx.user
         return try await decorate([post], ctx: ctx, on: req.db).first!
     }
@@ -319,6 +320,7 @@ struct CommunityBoardController: RouteCollection {
             parentID: parentID
         )
         try await comment.save(on: req.db)
+        await Community.touchActivity(try ctx.community.requireID(), on: req.db)
         comment.$author.value = ctx.user
 
         // Notify the post author and (for replies) the comment author — once each,

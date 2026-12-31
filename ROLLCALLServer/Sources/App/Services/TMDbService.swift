@@ -121,6 +121,33 @@ struct TMDbService {
         return nil
     }
 
+    /// The film collection ("franchise") a movie belongs to, with its films in
+    /// release order. nil when the title isn't a movie or has no collection.
+    func collection(imdbID: String) async throws -> TMDbCollection? {
+        guard let found = try await findByIMDb(imdbID: imdbID), found.mediaType == "movie" else {
+            return nil
+        }
+        let movieResponse = try await client.get(URI(string: "\(Self.baseURL)/movie/\(found.id)")) { req in
+            try req.query.encode(["api_key": apiKey])
+        }
+        guard movieResponse.status == .ok,
+              let movie = try? movieResponse.content.decode(TMDbMovieCollectionRef.self),
+              let ref = movie.belongsToCollection else { return nil }
+
+        let response = try await client.get(URI(string: "\(Self.baseURL)/collection/\(ref.id)")) { req in
+            try req.query.encode(["api_key": apiKey])
+        }
+        guard response.status == .ok,
+              let collection = try? response.content.decode(TMDbCollection.self) else { return nil }
+        // Released films first in date order; undated (unannounced) ones last.
+        let parts = collection.parts.sorted {
+            let a = $0.releaseDate ?? "", b = $1.releaseDate ?? ""
+            if a.isEmpty != b.isEmpty { return !a.isEmpty }
+            return a < b
+        }
+        return TMDbCollection(name: collection.name, parts: parts)
+    }
+
     /// Full cast + crew for a movie or TV show.
     func credits(tmdbID: Int, mediaType: String) async throws -> TMDbCreditsResponse {
         let path = mediaType == "tv" ? "tv" : "movie"
@@ -380,4 +407,30 @@ actor TMDbTrailerCache {
             return false
         }
     }
+}
+
+struct TMDbMovieCollectionRef: Content {
+    struct Ref: Content {
+        let id: Int
+        let name: String
+    }
+    let belongsToCollection: Ref?
+
+    enum CodingKeys: String, CodingKey {
+        case belongsToCollection = "belongs_to_collection"
+    }
+}
+
+struct TMDbCollection: Content {
+    struct Part: Content {
+        let title: String
+        let releaseDate: String?
+
+        enum CodingKeys: String, CodingKey {
+            case title
+            case releaseDate = "release_date"
+        }
+    }
+    let name: String
+    let parts: [Part]
 }

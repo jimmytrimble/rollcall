@@ -45,9 +45,12 @@ struct OMDBMovieDetail: Content {
     let imdbRating: String?
     /// "movie" | "series" | "episode" — drives series-only features (episode gating).
     let type: String?
+    /// Series only: how many seasons exist (OMDB sends it as a string).
+    let totalSeasons: String?
 
     enum CodingKeys: String, CodingKey {
         case imdbID
+        case totalSeasons
         case title = "Title"
         case year = "Year"
         case rated = "Rated"
@@ -256,4 +259,29 @@ struct WatchedMovieDTO: Content {
         self.posterURL = movie.posterURL
         self.watchedAt = movie.watchedAt
     }
+}
+
+/// One season's episode list from OMDB (`?i=…&Season=n`).
+struct OMDBSeason: Content {
+    let episodes: [OMDBEpisode]
+
+    enum CodingKeys: String, CodingKey {
+        case episodes = "Episodes"
+    }
+}
+
+struct OMDBEpisode: Content {
+    let title: String
+    /// "yyyy-MM-dd", or "N/A" when unannounced.
+    let released: String?
+    /// Episode number as a string.
+    let episode: String
+
+    enum CodingKeys: String, CodingKey {
+        case title = "Title"
+        case released = "Released"
+        case episode = "Episode"
+    }
+
+    var number: Int? { Int(episode) }
 }

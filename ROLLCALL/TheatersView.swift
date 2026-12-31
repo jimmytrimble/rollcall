@@ -246,7 +246,7 @@ struct CommunityCoverBackground: View {
     var iconOpacity: Double = 1.0
 
     var body: some View {
-        if let url = community.coverImageURL.flatMap({ URL(string: $0) }) {
+        if let url = community.resolvedCoverURL {
             CachedAsyncImage(url: url) { phase in
                 if case .success(let image) = phase {
                     image.resizable().scaledToFill()

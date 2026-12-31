@@ -11,7 +11,12 @@ struct ContentView: View {
     @State private var showPaywall = false
     @AppStorage(AppThemeMode.storageKey) private var themeModeRaw = AppThemeMode.system.rawValue
 
-    private var themeScheme: ColorScheme? { AppThemeMode.current(themeModeRaw).colorScheme }
+    private var themeScheme: ColorScheme? { activeThemeMode.colorScheme }
+    /// The sign-in screen is always dark: its hero artwork is dark, so a light
+    /// theme clashes with it. The user's chosen theme applies once they're in.
+    private var activeThemeMode: AppThemeMode {
+        auth.isAuthenticated ? AppThemeMode.current(themeModeRaw) : .dark
+    }
     #if os(iOS)
     @Environment(PushCoordinator.self) private var push
     #endif
@@ -33,10 +38,10 @@ struct ContentView: View {
         // `.preferredColorScheme` doesn't reach presented sheets, so the settings
         // screen wouldn't flip until dismissed. Overriding the window's interface
         // style updates the whole app — including any open sheet — immediately.
-        .onChange(of: themeModeRaw) { _, newValue in
-            applyWindowStyle(AppThemeMode.current(newValue))
+        .onChange(of: activeThemeMode) { _, newValue in
+            applyWindowStyle(newValue)
         }
-        .onAppear { applyWindowStyle(AppThemeMode.current(themeModeRaw)) }
+        .onAppear { applyWindowStyle(activeThemeMode) }
         #endif
         .onOpenURL { deepLink.handle($0) }
         .onChange(of: deepLink.pendingRoute) { _, route in

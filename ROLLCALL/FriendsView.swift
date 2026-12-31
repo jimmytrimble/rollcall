@@ -351,6 +351,7 @@ struct FriendsView: View {
                             }
                         }
                     }
+                    .accessibilityLabel(messagesUnread > 0 ? "Messages, \(messagesUnread) unread" : "Messages")
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -377,6 +378,11 @@ struct FriendsView: View {
                         }
                     }
                 }
+                .accessibilityLabel(
+                    notifications.totalNotificationCount > 0
+                        ? "Notifications, \(notifications.totalNotificationCount) new"
+                        : "Notifications"
+                )
             }
             .sharedBackgroundVisibility(.hidden)
         }
