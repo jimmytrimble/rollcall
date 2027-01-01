@@ -61,6 +61,7 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(EnhanceCommunityBoard())
     // Must precede every migration that reads the Community model (see its doc).
     app.migrations.add(AddCommunityHeaderFields())
+    app.migrations.add(AddCommunityWelcomeFields())
     app.migrations.add(SeedOfficialCommunities())
     app.migrations.add(AddReelsQuota())
     app.migrations.add(CreateCommunityPoll())
@@ -72,6 +73,7 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(AddPuzzleFacets())
     app.migrations.add(PromoteFirstCommunityOwners())
     app.migrations.add(AddCommunityClubFeatures())
+    app.migrations.add(AddCommunityEngagement())
 
     // Always run pending migrations at boot. Fluent tracks which ones have already run,
     // so re-applying is a no-op — safe in production and lets Render deploys migrate

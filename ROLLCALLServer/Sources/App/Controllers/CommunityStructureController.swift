@@ -30,6 +30,7 @@ struct CommunityStructureController: RouteCollection {
         milestones.post(":milestoneID", "threads", use: createThread)
         milestones.post(":milestoneID", "watched", use: toggleWatched)
         milestones.put("order", use: reorderMilestones)
+        milestones.post("watched-through", use: watchedThrough)
         channels.put("order", use: reorderChannels)
 
         community.post("read", use: markRead)
@@ -132,11 +133,16 @@ struct CommunityStructureController: RouteCollection {
                 title: milestone.title,
                 date: milestone.date,
                 sortOrder: milestone.sortOrder,
-                threads: try own.map {
-                    CommunityThreadDTO(
-                        postID: try $0.requireID(),
-                        title: $0.title,
-                        commentCount: $0.comments.count
+                threads: try own.map { post in
+                    let postID = try post.requireID()
+                    let since = readAt[CommunityReadMarker.key(forPost: postID)] ?? joinedAt
+                    return CommunityThreadDTO(
+                        postID: postID,
+                        title: post.title,
+                        commentCount: post.comments.count,
+                        newCount: isMember ? post.comments.filter {
+                            $0.$author.id != userID && ($0.createdAt ?? .distantPast) > since
+                        }.count : 0
                     )
                 },
                 season: milestone.season,
@@ -167,7 +173,8 @@ struct CommunityStructureController: RouteCollection {
                 year: community.currentYear,
                 posterURL: community.currentPosterURL,
                 type: community.currentType,
-                season: community.currentSeason
+                season: community.currentSeason,
+                backdropURL: community.currentBackdropURL
             )
         }
 
@@ -193,10 +200,11 @@ struct CommunityStructureController: RouteCollection {
         let imdbID = body.imdbID?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         if imdbID.isEmpty {
             // Finishing a title files it under "Previously watched".
-            try await applyCurrent(nil, season: nil, to: community, on: req.db)
+            try await applyCurrent(nil, season: nil, backdropURL: nil, to: community, on: req.db)
         } else {
             let detail = try await resolveTitle(imdbID, req: req)
-            try await applyCurrent(detail, season: nil, to: community, on: req.db)
+            try await applyCurrent(detail, season: nil, backdropURL: await backdrop(for: detail, req: req),
+                                   to: community, on: req.db)
         }
         try await community.save(on: req.db)
         return try await structure(req: req)
@@ -373,7 +381,7 @@ struct CommunityStructureController: RouteCollection {
         )
         post.$milestone.id = try milestone.requireID()
         try await post.save(on: req.db)
-        return CommunityThreadDTO(postID: try post.requireID(), title: title, commentCount: 0)
+        return CommunityThreadDTO(postID: try post.requireID(), title: title, commentCount: 0, newCount: 0)
     }
 
     // MARK: - Reordering
@@ -456,6 +464,46 @@ struct CommunityStructureController: RouteCollection {
             .filter(\.$milestone.$id == milestoneID)
             .count()
         return MilestoneProgressDTO(watchedByMe: watched, watchedCount: count)
+    }
+
+    /// "I'm caught up through here": marks the given milestone and every one
+    /// before it watched for the caller, and clears any marks after it. nil
+    /// clears them all. One tap for someone joining mid-season.
+    @Sendable
+    func watchedThrough(req: Request) async throws -> CommunityStructureDTO {
+        let (community, membership, user) = try await load(req)
+        guard membership?.status == CommunityMemberStatus.active.rawValue else {
+            throw Abort(.forbidden, reason: "Join the community to track what you've watched.")
+        }
+        let communityID = try community.requireID()
+        let userID = try user.requireID()
+        let body = try req.content.decode(WatchedThroughRequest.self)
+
+        let milestones = try await CommunityMilestone.query(on: req.db)
+            .filter(\.$community.$id == communityID)
+            .sort(\.$sortOrder)
+            .sort(\.$createdAt)
+            .all()
+        var watched: Set<UUID> = []
+        if let target = body.milestoneID {
+            guard let index = milestones.firstIndex(where: { $0.id == target }) else {
+                throw Abort(.notFound)
+            }
+            watched = Set(try milestones[...index].map { try $0.requireID() })
+        }
+
+        let existing = try await CommunityMilestoneProgress.query(on: req.db)
+            .filter(\.$milestone.$id ~~ milestones.map { try $0.requireID() })
+            .filter(\.$user.$id == userID)
+            .all()
+        let already = Set(existing.map { $0.$milestone.id })
+        for mark in existing where !watched.contains(mark.$milestone.id) {
+            try await mark.delete(on: req.db)
+        }
+        for milestoneID in watched where !already.contains(milestoneID) {
+            try await CommunityMilestoneProgress(milestoneID: milestoneID, userID: userID).save(on: req.db)
+        }
+        return try await structure(req: req)
     }
 
     // MARK: - Shelf (Up next / Previously watched)
@@ -559,8 +607,9 @@ struct CommunityStructureController: RouteCollection {
         let isSeries = detail.type == "series"
         let season = isSeries ? max(1, body.season ?? 1) : nil
 
+        let backdropURL = await backdrop(for: detail, req: req)
         guard body.buildMilestones ?? true else {
-            try await applyCurrent(detail, season: season, to: community, on: req.db)
+            try await applyCurrent(detail, season: season, backdropURL: backdropURL, to: community, on: req.db)
             return try await structure(req: req)
         }
 
@@ -665,7 +714,7 @@ struct CommunityStructureController: RouteCollection {
             }
         }
 
-        try await applyCurrent(detail, season: season, to: community, on: req.db)
+        try await applyCurrent(detail, season: season, backdropURL: backdropURL, to: community, on: req.db)
 
         let authorID = try user.requireID()
         for (order, planned) in plan.enumerated() {
@@ -692,7 +741,8 @@ struct CommunityStructureController: RouteCollection {
     /// Swaps the community's current title. The outgoing one is filed under
     /// "Previously watched"; the incoming one leaves the shelf. nil clears it.
     private func applyCurrent(
-        _ detail: OMDBMovieDetail?, season: Int?, to community: Community, on db: any Database
+        _ detail: OMDBMovieDetail?, season: Int?, backdropURL: String?,
+        to community: Community, on db: any Database
     ) async throws {
         let communityID = try community.requireID()
         if let oldID = community.currentImdbID, let oldTitle = community.currentTitle,
@@ -721,7 +771,9 @@ struct CommunityStructureController: RouteCollection {
             community.currentPosterURL = (detail.poster == "N/A") ? nil : detail.poster
             community.currentType = detail.type == "series" ? "series" : "movie"
             community.currentSeason = season
+            community.currentBackdropURL = backdropURL
         } else {
+            community.currentBackdropURL = nil
             community.currentImdbID = nil
             community.currentTitle = nil
             community.currentYear = nil
@@ -730,6 +782,13 @@ struct CommunityStructureController: RouteCollection {
             community.currentSeason = nil
         }
         try await community.save(on: db)
+    }
+
+    /// Wide backdrop art for the hero card. Purely decorative, so any failure
+    /// (no TMDb key, no match) just means the card falls back to the poster.
+    private func backdrop(for detail: OMDBMovieDetail, req: Request) async -> String? {
+        guard let tmdb = try? TMDbService.make(for: req) else { return nil }
+        return (try? await tmdb.backdropURLs(query: detail.title, limit: 1))?.first
     }
 
     /// Resolves a title server-side so cards can't be spoofed with arbitrary text.

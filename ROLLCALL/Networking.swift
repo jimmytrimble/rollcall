@@ -1283,6 +1283,39 @@ final class CommunityService {
         )
     }
 
+    /// "I'm caught up through here" — marks that milestone and all before it
+    /// watched (nil clears them). Returns the refreshed structure.
+    func markWatchedThrough(_ communityID: UUID, milestoneID: UUID?) async throws -> CommunityStructureDTO {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/milestones/watched-through",
+            method: "POST",
+            body: WatchedThroughRequest(milestoneID: milestoneID),
+            authorized: true
+        )
+    }
+
+    func reactions(_ communityID: UUID, postID: UUID) async throws -> [PostReactionDTO] {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/posts/\(postID.uuidString)/reactions",
+            authorized: true
+        )
+    }
+
+    /// Toggles one of your reactions; returns the fresh tallies.
+    func toggleReaction(_ communityID: UUID, postID: UUID, emoji: String) async throws -> [PostReactionDTO] {
+        try await client.request(
+            path: "/communities/\(communityID.uuidString)/posts/\(postID.uuidString)/reactions",
+            method: "POST",
+            body: ToggleReactionRequest(emoji: emoji),
+            authorized: true
+        )
+    }
+
+    /// Milestones that just opened in your communities (Home tab card).
+    func nudges() async throws -> [CommunityNudgeDTO] {
+        try await client.request(path: "/communities/nudges", authorized: true)
+    }
+
     /// Queues a title in "Up next". Returns the refreshed structure.
     func addUpNext(_ communityID: UUID, imdbID: String) async throws -> CommunityStructureDTO {
         try await client.request(

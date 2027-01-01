@@ -162,10 +162,18 @@ final class CommunityReadMarker: Model, @unchecked Sendable {
         channelID?.uuidString ?? lobbyKey
     }
 
+    /// Key for a discussion thread (board post), for "N new" badges.
+    static func key(forPost postID: UUID) -> String {
+        "post:\(postID.uuidString)"
+    }
+
     /// Stamps "read up to now" for one room. Best-effort: a lost race with a
     /// concurrent stamp is harmless.
     static func touch(communityID: UUID, userID: UUID, channelID: UUID?, on db: any Database) async {
-        let key = key(for: channelID)
+        await touch(communityID: communityID, userID: userID, key: key(for: channelID), on: db)
+    }
+
+    static func touch(communityID: UUID, userID: UUID, key: String, on db: any Database) async {
         do {
             if let existing = try await CommunityReadMarker.query(on: db)
                 .filter(\.$community.$id == communityID)
@@ -182,5 +190,26 @@ final class CommunityReadMarker: Model, @unchecked Sendable {
         } catch {
             // Unique-constraint race or transient DB hiccup — unread counts self-heal.
         }
+    }
+}
+
+/// One member's emoji reaction on a post (unique per post + user + emoji).
+final class CommunityPostReaction: Model, @unchecked Sendable {
+    static let schema = "community_post_reactions"
+    /// The fixed reaction palette, in display order.
+    static let allowed = ["😂", "😱", "😭", "🔥", "❤️", "🤯"]
+
+    @ID(key: .id) var id: UUID?
+    @Parent(key: "post_id") var post: CommunityPost
+    @Parent(key: "user_id") var user: User
+    @Field(key: "emoji") var emoji: String
+    @Timestamp(key: "created_at", on: .create) var createdAt: Date?
+
+    init() {}
+
+    init(postID: CommunityPost.IDValue, userID: User.IDValue, emoji: String) {
+        self.$post.id = postID
+        self.$user.id = userID
+        self.emoji = emoji
     }
 }

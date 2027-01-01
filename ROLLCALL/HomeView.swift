@@ -361,6 +361,8 @@ struct BrowseView: View {
     }
 
     @State private var searchResults: [MovieSummary] = []
+    /// "Now open" cards for the member's communities (empty = nothing shown).
+    @State private var communityNudges: [CommunityNudgeDTO] = []
     @State private var showingMessages = false
     @State private var messagesUnread = 0
     @State private var peopleResults: [PersonSummary] = []
@@ -426,6 +428,15 @@ struct BrowseView: View {
                         searchScopePicker
                     }
                     if showFeed {
+                        #if os(iOS)
+                        if !communityNudges.isEmpty {
+                            // Milestones that just opened in the member's communities.
+                            CommunityNudgeCards(nudges: $communityNudges) { communityID in
+                                PushCoordinator.shared.pendingCommunityID = communityID
+                            }
+                            .padding(.horizontal)
+                        }
+                        #endif
                         feedContent
                     } else {
                         sectionHeader
@@ -437,6 +448,9 @@ struct BrowseView: View {
                     }
                 }
                 .padding(.bottom, 32)
+            }
+            .task {
+                if auth.isSignedIn { communityNudges = await CommunityNudgeCards.load() }
             }
             .refreshable {
                 if showFeed { await browseFeed.reloadFeed() }

@@ -30,10 +30,18 @@ struct CommunityDTO: Content {
     let moderatorName: String?
     /// Only filled on single-community responses (never in lists).
     let moderatorAvatarBase64: String?
+    /// Moderator-written note pinned to the top of the community home.
+    let welcomeMessage: String?
+    /// What the community is watching now, for browse cards.
+    let currentTitle: String?
+    let currentPosterURL: String?
 
     init(_ community: Community, membership: CommunityMembership?,
          moderator: User? = nil, includeModeratorAvatar: Bool = false) throws {
         self.tagline = community.tagline
+        self.welcomeMessage = community.welcomeMessage
+        self.currentTitle = community.currentTitle
+        self.currentPosterURL = community.currentPosterURL
         self.tags = community.tagList
         self.lastActivityAt = community.lastActivityAt
         self.coverVersion = community.coverVersion
@@ -105,6 +113,8 @@ struct UpdateCommunityRequest: Content {
     let description: String?
     let tags: [String]?
     let coverImageBase64: String?
+    /// Empty string clears the pinned welcome note.
+    let welcomeMessage: String?
 }
 
 struct CommunityReportRequest: Content {
@@ -299,6 +309,8 @@ struct CommunityThreadDTO: Content {
     let postID: UUID
     let title: String
     let commentCount: Int
+    /// Comments from other members since the caller last opened the thread.
+    let newCount: Int
 }
 
 struct CommunityMilestoneDTO: Content {
@@ -326,6 +338,8 @@ struct CurrentlyWatchingDTO: Content {
     /// "movie" | "series"
     let type: String?
     let season: Int?
+    /// Wide backdrop art for the hero card.
+    let backdropURL: String?
 }
 
 /// A queued or finished title on the community shelf.
@@ -405,6 +419,36 @@ struct MarkRoomReadRequest: Content {
 struct MilestoneProgressDTO: Content {
     let watchedByMe: Bool
     let watchedCount: Int
+}
+
+/// "I'm caught up through here" — marks that milestone and every one before
+/// it watched. nil clears all of the caller's marks ("just starting").
+struct WatchedThroughRequest: Content {
+    let milestoneID: UUID?
+}
+
+/// One emoji's tally on a post, shaped for the caller.
+struct PostReactionDTO: Content {
+    let emoji: String
+    let count: Int
+    let mine: Bool
+}
+
+struct ToggleReactionRequest: Content {
+    let emoji: String
+}
+
+/// A milestone that recently opened in one of the caller's communities and
+/// that they haven't marked watched — the Home tab's nudge card.
+struct CommunityNudgeDTO: Content {
+    let communityID: UUID
+    let communityName: String
+    let milestoneID: UUID
+    let milestoneTitle: String
+    let showTitle: String?
+    let posterURL: String?
+    /// "yyyy-MM-dd"
+    let date: String
 }
 
 struct AddShelfTitleRequest: Content {

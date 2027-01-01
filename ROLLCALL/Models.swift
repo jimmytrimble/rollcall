@@ -97,6 +97,16 @@ nonisolated struct CommunityDTO: Codable, Identifiable, Hashable {
     var moderatorName: String? = nil
     /// Only present on single-community responses.
     var moderatorAvatarBase64: String? = nil
+    /// Moderator-written note pinned to the top of the community home.
+    var welcomeMessage: String? = nil
+    /// What the community is watching now, for browse cards.
+    var currentTitle: String? = nil
+    var currentPosterURL: String? = nil
+
+    var currentPosterAsURL: URL? {
+        guard let currentPosterURL, currentPosterURL != "N/A" else { return nil }
+        return URL(string: currentPosterURL)
+    }
 
     /// Uploaded cover when there is one, else the server-picked artwork.
     var resolvedCoverURL: URL? {
@@ -131,6 +141,8 @@ nonisolated struct UpdateCommunityRequest: Codable {
     var tags: [String]? = nil
     /// Base64 JPEG; empty string removes the uploaded cover.
     var coverImageBase64: String? = nil
+    /// Empty string clears the pinned welcome note.
+    var welcomeMessage: String? = nil
 }
 
 // MARK: - Community board (forum)
@@ -1060,6 +1072,8 @@ nonisolated struct CommunityThreadDTO: Codable, Identifiable, Hashable {
     let postID: UUID
     let title: String
     let commentCount: Int
+    /// Comments from other members since you last opened the thread.
+    var newCount: Int? = nil
 
     var id: UUID { postID }
 }
@@ -1106,6 +1120,10 @@ nonisolated struct CurrentlyWatchingDTO: Codable, Hashable {
     /// "movie" | "series"
     var type: String? = nil
     var season: Int? = nil
+    /// Wide backdrop art for the hero card.
+    var backdropURL: String? = nil
+
+    var backdropAsURL: URL? { backdropURL.flatMap { URL(string: $0) } }
 
     var posterAsURL: URL? {
         guard let posterURL, posterURL != "N/A" else { return nil }
@@ -1197,6 +1215,42 @@ nonisolated struct MarkRoomReadRequest: Codable {
 nonisolated struct MilestoneProgressDTO: Codable {
     let watchedByMe: Bool
     let watchedCount: Int
+}
+
+/// nil = "just starting" (clears every mark).
+nonisolated struct WatchedThroughRequest: Codable {
+    let milestoneID: UUID?
+}
+
+/// One emoji's tally on a post.
+nonisolated struct PostReactionDTO: Codable, Identifiable, Hashable {
+    let emoji: String
+    let count: Int
+    let mine: Bool
+
+    var id: String { emoji }
+}
+
+nonisolated struct ToggleReactionRequest: Codable {
+    let emoji: String
+}
+
+/// A milestone that just opened in one of your communities (Home tab card).
+nonisolated struct CommunityNudgeDTO: Codable, Identifiable, Hashable {
+    let communityID: UUID
+    let communityName: String
+    let milestoneID: UUID
+    let milestoneTitle: String
+    let showTitle: String?
+    let posterURL: String?
+    let date: String
+
+    var id: UUID { milestoneID }
+
+    var posterAsURL: URL? {
+        guard let posterURL, posterURL != "N/A" else { return nil }
+        return URL(string: posterURL)
+    }
 }
 
 nonisolated struct AddShelfTitleRequest: Codable {

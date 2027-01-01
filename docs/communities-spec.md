@@ -145,3 +145,27 @@ marker → unread badges), `POST|DELETE …/shelf`, `GET …/watch-plan/options`
 `SeedOfficialCommunities` on purpose — migrations that read the `Community` model
 select every model column, so new `communities` columns must be added by a
 migration registered before them.
+
+## 12. Club engagement (Jan 2027)
+
+- **Catch-up:** `POST …/milestones/watched-through` `{milestoneID?}` marks that
+  milestone and all before it watched (nil clears). `CatchUpSheet` is shown once
+  after joining a community with open spoiler-locked milestones, and from ⋯ →
+  "Update my progress".
+- **Thread unread:** `CommunityThreadDTO.newCount` = other members' comments since
+  the caller last fetched the thread's first comments page (read marker key
+  `post:<id>`), else since they joined.
+- **Reactions:** `GET|POST …/posts/:id/reactions`, fixed palette in
+  `CommunityPostReaction.allowed` (mirrored in `PostReactionsRow`).
+- **Home nudge:** `GET /communities/nudges` → up to 3 milestones that opened in the
+  last 3 days in the caller's communities and aren't marked watched. Shown at the
+  top of the Browse feed; tapping opens the community via
+  `PushCoordinator.pendingCommunityID`. Dismissals are stored on device.
+- **Vote on what's next:** edit mode → "Put Up next to a vote" creates a regular
+  community poll from the Up next shelf (3-day vote, premiere night in 7 days).
+- **Welcome note:** `welcomeMessage` (≤280) via `PATCH /communities/:id`; shown as a
+  dismissible banner under the pills (dismissal keyed to the note's text).
+- **Art:** `current_backdrop_url` (TMDb) backs the Currently watching hero; the
+  detail page has a blurred cover wash; covers are cropped square at 900px.
+- **Migrations:** `AddCommunityWelcomeFields` (before `SeedOfficialCommunities`),
+  `AddCommunityEngagement` (reactions table).

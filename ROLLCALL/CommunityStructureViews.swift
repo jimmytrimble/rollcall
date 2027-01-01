@@ -298,11 +298,27 @@ struct ChatRoomRow: View {
 struct CurrentlyWatchingCard: View {
     let watching: CurrentlyWatchingDTO
 
+    /// Text sits on dark scene art when there is some, in either theme.
+    private var hasBackdrop: Bool { watching.backdropAsURL != nil }
+
     var body: some View {
         NavigationLink(value: watching.summary) {
             ZStack(alignment: .bottomTrailing) {
                 LinearGradient(colors: [Theme.gold.opacity(0.30), Theme.surface],
                                startPoint: .topLeading, endPoint: .bottomTrailing)
+                if let backdrop = watching.backdropAsURL {
+                    // Scene art behind the card, darkened so the text stays readable.
+                    CachedAsyncImage(url: backdrop) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: { Color.clear }
+                    .frame(width: 290, height: 150)
+                    .clipped()
+                    .overlay(
+                        LinearGradient(colors: [.black.opacity(0.25), .black.opacity(0.8)],
+                                       startPoint: .leading, endPoint: .trailing)
+                    )
+                    .accessibilityHidden(true)
+                }
                 HStack(alignment: .bottom, spacing: 0) {
                     CachedAsyncImage(url: watching.posterAsURL) { image in
                         image.resizable().scaledToFill()
@@ -324,12 +340,13 @@ struct CurrentlyWatchingCard: View {
                         .foregroundStyle(Theme.gold)
                     Text(watching.title)
                         .font(.headline.weight(.heavy))
-                        .foregroundStyle(Theme.textPrimary)
+                        .foregroundStyle(hasBackdrop ? .white : Theme.textPrimary)
                         .multilineTextAlignment(.trailing)
                         .lineLimit(3)
                     if let subtitle = watching.subtitle {
                         Text(subtitle)
-                            .font(.caption).foregroundStyle(Theme.textSecondary)
+                            .font(.caption)
+                            .foregroundStyle(hasBackdrop ? .white.opacity(0.8) : Theme.textSecondary)
                     }
                 }
                 .padding(14)
@@ -580,6 +597,12 @@ struct CommunityMilestoneCard: View {
             Spacer()
             if !community.isMember {
                 Image(systemName: "lock.fill").font(.caption).foregroundStyle(Theme.textTertiary)
+            } else if let fresh = thread.newCount, fresh > 0 {
+                Text("\(fresh > 99 ? "99+" : "\(fresh)") new")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.onViolet)
+                    .padding(.horizontal, 9).padding(.vertical, 4)
+                    .background(Theme.violet, in: Capsule())
             } else if thread.commentCount > 0 {
                 CountBadge(count: thread.commentCount, highlighted: false)
             } else {
@@ -713,6 +736,8 @@ struct CommunityClubSections: View {
     @Binding var isEditing: Bool
     /// Opens the premiere-night planner, prefilled with the current title.
     var onWatchTogether: (MovieSummary) -> Void
+    /// A poll was just opened from the Up next shelf — refresh the poll card.
+    var onPollCreated: () -> Void = {}
 
     @State private var roomsExpanded = true
     @State private var showAllRooms = false
@@ -723,6 +748,7 @@ struct CommunityClubSections: View {
     @State private var showingPlanSheet = false
     @State private var showingUpNextPicker = false
     @State private var showingFinishConfirm = false
+    @State private var showingVoteConfirm = false
     @State private var renamingChannel: CommunityChannelDTO?
     @State private var renameText = ""
     @State private var deletingChannel: CommunityChannelDTO?
@@ -784,6 +810,13 @@ struct CommunityClubSections: View {
         ) {
             Button("Mark finished") { Task { await finishCurrent() } }
             Button("Not yet", role: .cancel) {}
+        }
+        .confirmationDialog(
+            "Let members vote on what's next? Voting stays open for 3 days, then the winner gets a premiere night a week from today.",
+            isPresented: $showingVoteConfirm, titleVisibility: .visible
+        ) {
+            Button("Start the vote") { Task { await startUpNextVote() } }
+            Button("Not now", role: .cancel) {}
         }
     }
 
@@ -912,6 +945,11 @@ struct CommunityClubSections: View {
                     shelfAction("Up next", icon: "plus") { showingUpNextPicker = true }
                     if structure.currentlyWatching != nil {
                         shelfAction("Finish", icon: "checkmark") { showingFinishConfirm = true }
+                    }
+                }
+                if upNext.count >= 2 {
+                    shelfAction("Put Up next to a vote", icon: "chart.bar.xaxis") {
+                        showingVoteConfirm = true
                     }
                 }
             } else if structure.canEdit, structure.currentlyWatching == nil {
@@ -1165,6 +1203,28 @@ struct CommunityClubSections: View {
         }
     }
 
+    /// Opens a community poll whose options are the Up next shelf.
+    private func startUpNextVote() async {
+        let now = Date()
+        let options = upNext.prefix(8).map {
+            CreatePollOptionRequest(imdbID: $0.imdbID, title: $0.title, year: $0.year, poster: $0.posterURL)
+        }
+        do {
+            _ = try await service.createPoll(
+                community.id,
+                question: "What should we watch next?",
+                closesAt: now.addingTimeInterval(3 * 86_400),
+                eventAt: now.addingTimeInterval(7 * 86_400),
+                options: Array(options)
+            )
+            Haptics.success()
+            Toasts.shared.show("The vote is open. Members can pick what's next.", icon: "chart.bar.xaxis")
+            onPollCreated()
+        } catch {
+            Toasts.shared.showError(error)
+        }
+    }
+
     private func finishCurrent() async {
         do {
             structure = try await service.setCurrentlyWatching(community.id, imdbID: nil)
@@ -1172,6 +1232,299 @@ struct CommunityClubSections: View {
         } catch {
             Toasts.shared.showError(error)
         }
+    }
+}
+
+// MARK: - Catch-up sheet
+
+/// "Where are you?" — asked once on joining (and reachable from the menu):
+/// one tap marks everything the member has already seen, so they aren't
+/// unlocking milestones one by one.
+struct CatchUpSheet: View {
+    let structure: CommunityStructureDTO
+    /// The milestone they're caught up through; nil = just starting.
+    let onPick: (UUID?) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var isWorking = false
+
+    /// Only milestones that hide spoilers are worth asking about.
+    private var choices: [CommunityMilestoneDTO] {
+        structure.milestones.filter { $0.isSpoilerLocked && !$0.isUpcoming }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Theme.backgroundGradient.ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("How far into \(structure.currentlyWatching?.title ?? "it") are you?")
+                            .font(.title3.weight(.black)).foregroundStyle(Theme.textPrimary)
+                        Text("We'll open the discussions you're caught up on and keep the rest spoiler-free.")
+                            .font(.subheadline).foregroundStyle(Theme.textSecondary)
+                            .padding(.bottom, 6)
+                        choiceRow("Just starting", subtitle: "Keep everything locked", icon: "play.fill") {
+                            await pick(nil)
+                        }
+                        ForEach(choices) { milestone in
+                            choiceRow("Through \(milestone.title)",
+                                      subtitle: milestone.threads.count == 1 ? milestone.threads.first?.title : nil,
+                                      icon: "checkmark") {
+                                await pick(milestone.id)
+                            }
+                        }
+                    }
+                    .padding()
+                }
+            }
+            .navigationTitle("Your progress")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Skip") { dismiss() }.foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func choiceRow(
+        _ title: String, subtitle: String?, icon: String, action: @escaping () async -> Void
+    ) -> some View {
+        Button { Task { await action() } } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Theme.gold)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.gold.opacity(0.12), in: Circle())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.textPrimary)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.caption).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                    }
+                }
+                Spacer()
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardStyle(cornerRadius: 14)
+        }
+        .buttonStyle(.plain)
+        .disabled(isWorking)
+    }
+
+    private func pick(_ milestoneID: UUID?) async {
+        isWorking = true
+        defer { isWorking = false }
+        await onPick(milestoneID)
+        dismiss()
+    }
+}
+
+// MARK: - Welcome note
+
+/// The moderator's pinned note at the top of the community home. Dismissing
+/// it is remembered per note, so an edited note shows again.
+struct CommunityWelcomeBanner: View {
+    let community: CommunityDTO
+    @AppStorage("dismissedCommunityWelcomes") private var dismissedRaw = ""
+
+    /// Identifies this exact note. A stable digest of the text, because
+    /// `hashValue` changes on every launch.
+    private var stableKey: String? {
+        guard let message = community.welcomeMessage, !message.isEmpty else { return nil }
+        let digest = message.unicodeScalars.reduce(UInt64(5381)) { ($0 &* 33) &+ UInt64($1.value) }
+        return "\(community.id.uuidString):\(digest)"
+    }
+
+    var body: some View {
+        if let message = community.welcomeMessage, let stableKey,
+           !dismissedRaw.split(separator: "\n").contains(Substring(stableKey)) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "pin.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.violet)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.violet.opacity(0.14), in: Circle())
+                Text(message)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button {
+                    // Keep the list from growing forever: newest 50 dismissals.
+                    let kept = dismissedRaw.split(separator: "\n").suffix(49).map(String.init)
+                    withAnimation(.snappy(duration: 0.25)) {
+                        dismissedRaw = (kept + [stableKey]).joined(separator: "\n")
+                    }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Theme.textSecondary)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss welcome note")
+            }
+            .clubCard()
+        }
+    }
+}
+
+// MARK: - Reactions
+
+/// One-tap emoji reactions at the top of a thread, so lurkers can take part
+/// without writing a comment. Loads and updates itself.
+struct PostReactionsRow: View {
+    let communityID: UUID
+    let postID: UUID
+
+    @State private var tallies: [PostReactionDTO] = []
+    @State private var isWorking = false
+
+    private let service = CommunityService()
+    /// Mirrors the server's palette (it rejects anything else).
+    private static let palette = ["😂", "😱", "😭", "🔥", "❤️", "🤯"]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Self.palette, id: \.self) { emoji in
+                    let tally = tallies.first { $0.emoji == emoji }
+                    let mine = tally?.mine ?? false
+                    Button { Task { await toggle(emoji) } } label: {
+                        HStack(spacing: 5) {
+                            Text(emoji).font(.body)
+                            if let count = tally?.count, count > 0 {
+                                Text("\(count)")
+                                    .font(.caption.weight(.bold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(mine ? Theme.violet : Theme.textSecondary)
+                            }
+                        }
+                        .padding(.horizontal, 11).padding(.vertical, 7)
+                        .background(mine ? AnyShapeStyle(Theme.violet.opacity(0.16)) : AnyShapeStyle(Theme.fill),
+                                    in: Capsule())
+                        .overlay(Capsule().stroke(mine ? Theme.violet.opacity(0.6) : .clear, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isWorking)
+                    .accessibilityLabel("React \(emoji)\(tally.map { ", \($0.count)" } ?? "")")
+                    .accessibilityAddTraits(mine ? .isSelected : [])
+                }
+            }
+        }
+        .task { tallies = (try? await service.reactions(communityID, postID: postID)) ?? [] }
+    }
+
+    private func toggle(_ emoji: String) async {
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            let fresh = try await service.toggleReaction(communityID, postID: postID, emoji: emoji)
+            withAnimation(.snappy(duration: 0.2)) { tallies = fresh }
+            Haptics.light()
+        } catch {
+            Toasts.shared.showError(error)
+        }
+    }
+}
+
+// MARK: - Home nudge
+
+/// Home-tab cards for milestones that just opened in the member's
+/// communities. The host owns the list (and only shows this view when it's
+/// non-empty) so an empty state takes up no room in the feed.
+struct CommunityNudgeCards: View {
+    @Binding var nudges: [CommunityNudgeDTO]
+    /// Opens the community (by id).
+    let onOpen: (UUID) -> Void
+
+    private static let dismissedKey = "dismissedCommunityNudges"
+
+    /// Recently opened milestones the member hasn't dismissed. Empty on any failure.
+    static func load() async -> [CommunityNudgeDTO] {
+        let all = (try? await CommunityService().nudges()) ?? []
+        let dismissed = Set(UserDefaults.standard.stringArray(forKey: dismissedKey) ?? [])
+        return all.filter { !dismissed.contains($0.milestoneID.uuidString) }
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            ForEach(nudges) { nudge in
+                card(nudge)
+            }
+        }
+    }
+
+    private func dismiss(_ nudge: CommunityNudgeDTO) {
+        // Keep the list from growing forever: newest 50 dismissals.
+        let kept = (UserDefaults.standard.stringArray(forKey: Self.dismissedKey) ?? []).suffix(49)
+        UserDefaults.standard.set(kept + [nudge.milestoneID.uuidString], forKey: Self.dismissedKey)
+        withAnimation(.snappy(duration: 0.25)) {
+            nudges.removeAll { $0.id == nudge.id }
+        }
+    }
+
+    private func card(_ nudge: CommunityNudgeDTO) -> some View {
+        HStack(spacing: 12) {
+            Button { onOpen(nudge.communityID) } label: {
+                HStack(spacing: 12) {
+                    CachedAsyncImage(url: nudge.posterAsURL) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Rectangle().fill(Theme.fill)
+                            .overlay(Image(systemName: "theatermasks.fill").foregroundStyle(Theme.violet))
+                    }
+                    .frame(width: 44, height: 64)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Now open in \(nudge.communityName)")
+                            .font(.caption2.weight(.heavy))
+                            .textCase(.uppercase)
+                            .foregroundStyle(Theme.violet)
+                            .lineLimit(1)
+                        Text([nudge.showTitle, nudge.milestoneTitle].compactMap { $0 }.joined(separator: " · "))
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
+                        Text("Watched it? Join the discussion.")
+                            .font(.caption).foregroundStyle(Theme.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button { dismiss(nudge) } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Dismiss")
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(colors: [Theme.violet.opacity(0.14), Theme.surface],
+                           startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Theme.violet.opacity(0.35), lineWidth: 1)
+        )
     }
 }
 
@@ -1668,6 +2021,7 @@ struct CommunityHeaderEditorSheet: View {
     @State private var tagline: String
     @State private var about: String
     @State private var tags: [String]
+    @State private var welcome: String
     @State private var customTag = ""
     @State private var isSaving = false
     @State private var photoItem: PhotosPickerItem?
@@ -1691,6 +2045,7 @@ struct CommunityHeaderEditorSheet: View {
         _tagline = State(initialValue: community.tagline ?? "")
         _about = State(initialValue: community.description)
         _tags = State(initialValue: community.tags ?? [])
+        _welcome = State(initialValue: community.welcomeMessage ?? "")
     }
 
     var body: some View {
@@ -1713,6 +2068,14 @@ struct CommunityHeaderEditorSheet: View {
                                 .onChange(of: about) { about = String(about.prefix(300)) }
                         }
                         tagsSection
+                        field("Welcome note", caption: "\(welcome.count)/280 · pinned for members") {
+                            TextField("", text: $welcome,
+                                      prompt: Text("e.g. We watch one show at a time — jump in whenever!").foregroundColor(.gray),
+                                      axis: .vertical)
+                                .lineLimit(2...5)
+                                .foregroundStyle(Theme.textPrimary)
+                                .onChange(of: welcome) { welcome = String(welcome.prefix(280)) }
+                        }
                     }
                     .padding()
                 }
@@ -1742,8 +2105,13 @@ struct CommunityHeaderEditorSheet: View {
             }
             #if canImport(UIKit)
             .fullScreenCover(item: $cropCandidate) { candidate in
-                AvatarCropView(image: candidate.image) { cropped in
-                    newCover = cropped.jpegData(compressionQuality: 0.8)
+                AvatarCropView(image: candidate.image, isCircular: false, outputDimension: 900) { cropped in
+                    // Stay comfortably under the server's cover size cap.
+                    var data = cropped.jpegData(compressionQuality: 0.8)
+                    if let size = data?.count, size > 500_000 {
+                        data = cropped.jpegData(compressionQuality: 0.55)
+                    }
+                    newCover = data
                     removeCover = false
                 }
             }
@@ -1919,7 +2287,8 @@ struct CommunityHeaderEditorSheet: View {
         var changes = UpdateCommunityRequest(
             tagline: tagline.trimmingCharacters(in: .whitespacesAndNewlines),
             description: about.trimmingCharacters(in: .whitespacesAndNewlines),
-            tags: tags
+            tags: tags,
+            welcomeMessage: welcome.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         if let newCover {
             changes.coverImageBase64 = newCover.base64EncodedString()
@@ -1963,7 +2332,7 @@ private struct ClubPreviewHost: View {
             CommunityMilestoneDTO(
                 id: UUID(), title: "Episodes 1–2", date: "2026-12-21", sortOrder: 1,
                 threads: [
-                    CommunityThreadDTO(postID: UUID(), title: "E1 · Freedom Day", commentCount: 9),
+                    CommunityThreadDTO(postID: UUID(), title: "E1 · Freedom Day", commentCount: 9, newCount: 3),
                     CommunityThreadDTO(postID: UUID(), title: "E2 · Holston's Pick", commentCount: 0),
                 ],
                 season: 1, episodeStart: 1, episodeEnd: 2,
@@ -1998,7 +2367,8 @@ private struct ClubPreviewHost: View {
             tagline: "Weekly descent into the silo",
             tags: ["Sci-Fi", "Mystery", "TV"],
             lastActivityAt: Date().addingTimeInterval(-3600),
-            moderatorName: "Sophia Altman"
+            moderatorName: "Sophia Altman",
+            welcomeMessage: "We watch one show at a time, and it's normal to join midway through."
         )
     }
 
@@ -2009,6 +2379,7 @@ private struct ClubPreviewHost: View {
                     if showsHeader {
                         CommunityHeaderView(community: community)
                         CommunityPillsRow(community: community)
+                        CommunityWelcomeBanner(community: community)
                     }
                     CommunityClubSections(
                         community: community, structure: $structure,
@@ -2024,6 +2395,22 @@ private struct ClubPreviewHost: View {
 
 #Preview("Member") {
     ClubPreviewHost(isMember: true, isEditing: false).preferredColorScheme(.dark)
+}
+
+#Preview("Catch up") {
+    CatchUpSheet(
+        structure: CommunityStructureDTO(
+            channels: [],
+            currentlyWatching: CurrentlyWatchingDTO(imdbID: "tt1", title: "Silo", year: "2023–", posterURL: nil),
+            milestones: [
+                CommunityMilestoneDTO(id: UUID(), title: "Episodes 1–2", date: nil, sortOrder: 1, threads: [], spoilerLocked: true),
+                CommunityMilestoneDTO(id: UUID(), title: "Episodes 3–4", date: nil, sortOrder: 2, threads: [], spoilerLocked: true),
+            ],
+            canEdit: false
+        ),
+        onPick: { _ in }
+    )
+    .preferredColorScheme(.dark)
 }
 
 #Preview("Sections") {

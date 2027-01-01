@@ -643,6 +643,7 @@ struct CommunityPostDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
+                    PostReactionsRow(communityID: community.id, postID: post.id)
                     Divider().overlay(Theme.divider)
                     if isLoading && comments.isEmpty {
                         ProgressView().tint(Theme.textSecondary)

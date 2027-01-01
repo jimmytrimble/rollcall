@@ -283,19 +283,61 @@ private struct CommunityCoverCard: View {
                         .foregroundStyle(.white.opacity(0.9))
                 }
                 Text(community.name).font(.headline).foregroundStyle(.white).lineLimit(1)
-                Text("\(community.memberCount) member\(community.memberCount == 1 ? "" : "s")")
-                    .font(.caption2).foregroundStyle(.white.opacity(0.85))
+                if let tagline = community.tagline {
+                    Text(tagline)
+                        .font(.caption2).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                }
+                HStack(spacing: 5) {
+                    coverPill("\(community.memberCount.formatted(.number.notation(.compactName)))",
+                              icon: "person.2.fill")
+                    ForEach((community.tags ?? []).prefix(2), id: \.self) { tag in
+                        coverPill(tag, icon: nil)
+                    }
+                }
+                .padding(.top, 2)
             }
             .padding(12)
         }
-        .frame(width: 210, height: 125)
+        .overlay(alignment: .topTrailing) {
+            // What they're watching now, as a small poster in the corner.
+            if let poster = community.currentPosterAsURL {
+                CachedAsyncImage(url: poster) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: { Color.clear }
+                .frame(width: 34, height: 50)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(.white.opacity(0.5), lineWidth: 1))
+                .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+                .padding(8)
+                .accessibilityLabel("Watching \(community.currentTitle ?? "a title")")
+            }
+        }
+        .frame(width: 230, height: 150)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
+}
+
+private func coverPill(_ text: String, icon: String?) -> some View {
+    HStack(spacing: 3) {
+        if let icon { Image(systemName: icon).font(.system(size: 8)) }
+        Text(text).font(.system(size: 10, weight: .semibold)).lineLimit(1)
+    }
+    .foregroundStyle(.white)
+    .padding(.horizontal, 7).padding(.vertical, 3)
+    .background(.black.opacity(0.45), in: Capsule())
 }
 
 /// Flat list row for the "All communities" list.
 private struct CommunityRow: View {
     let community: CommunityDTO
+
+    /// "Sci-Fi · Mystery · 3.9K members" (tags when set, else the category).
+    private var rowMeta: String {
+        let tags = community.tags ?? []
+        let lead = tags.isEmpty ? [community.category] : Array(tags.prefix(2))
+        let members = "\(community.memberCount.formatted(.number.notation(.compactName))) member\(community.memberCount == 1 ? "" : "s")"
+        return (lead + [members]).joined(separator: " · ")
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -314,8 +356,18 @@ private struct CommunityRow: View {
                             .foregroundStyle(Theme.gold)
                     }
                 }
-                Text("\(community.category) · \(community.memberCount) member\(community.memberCount == 1 ? "" : "s")")
-                    .font(.caption).foregroundStyle(Theme.textSecondary)
+                if let tagline = community.tagline {
+                    Text(tagline)
+                        .font(.caption).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                }
+                Text(rowMeta)
+                    .font(.caption).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                if let title = community.currentTitle {
+                    Label("Watching \(title)", systemImage: "play.circle.fill")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(Theme.gold)
+                        .lineLimit(1)
+                }
             }
             Spacer()
             if community.isMember {

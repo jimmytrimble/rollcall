@@ -25,6 +25,8 @@ struct CommunityBoardController: RouteCollection {
         posts.delete(":postID", use: deletePost)
         posts.post(":postID", "pin", use: togglePin)
         posts.post(":postID", "like", use: toggleLike)
+        posts.get(":postID", "reactions", use: reactions)
+        posts.post(":postID", "reactions", use: toggleReaction)
         posts.get(":postID", "comments", use: comments)
         posts.post(":postID", "comments", use: addComment)
         posts.delete(":postID", "comments", ":commentID", use: deleteComment)
@@ -245,6 +247,61 @@ struct CommunityBoardController: RouteCollection {
         return try await decorate([post], ctx: ctx, on: req.db).first!
     }
 
+    // MARK: - Reactions
+
+    /// Emoji tallies for a post, in palette order (zero-count emoji omitted).
+    @Sendable
+    func reactions(req: Request) async throws -> [PostReactionDTO] {
+        let ctx = try await load(req)
+        try requireMember(ctx.membership)
+        let post = try await findPost(req, in: ctx.community)
+        return try await reactionTallies(for: try post.requireID(), callerID: ctx.userID, on: req.db)
+    }
+
+    /// Toggles one of the caller's reactions; returns the fresh tallies.
+    @Sendable
+    func toggleReaction(req: Request) async throws -> [PostReactionDTO] {
+        let ctx = try await load(req)
+        try requireMember(ctx.membership)
+        let post = try await findPost(req, in: ctx.community)
+        let postID = try post.requireID()
+        let emoji = try req.content.decode(ToggleReactionRequest.self).emoji
+        guard CommunityPostReaction.allowed.contains(emoji) else {
+            throw Abort(.badRequest, reason: "That reaction isn't available.")
+        }
+
+        if let existing = try await CommunityPostReaction.query(on: req.db)
+            .filter(\.$post.$id == postID)
+            .filter(\.$user.$id == ctx.userID)
+            .filter(\.$emoji == emoji)
+            .first() {
+            try await existing.delete(on: req.db)
+        } else {
+            do {
+                try await CommunityPostReaction(postID: postID, userID: ctx.userID, emoji: emoji).save(on: req.db)
+            } catch where isConstraintViolation(error) {
+                // Double-tap race — it's already recorded.
+            }
+        }
+        return try await reactionTallies(for: postID, callerID: ctx.userID, on: req.db)
+    }
+
+    private func reactionTallies(
+        for postID: UUID, callerID: UUID, on db: any Database
+    ) async throws -> [PostReactionDTO] {
+        let all = try await CommunityPostReaction.query(on: db)
+            .filter(\.$post.$id == postID)
+            .all()
+        return CommunityPostReaction.allowed.compactMap { emoji in
+            let matching = all.filter { $0.emoji == emoji }
+            guard !matching.isEmpty else { return nil }
+            return PostReactionDTO(
+                emoji: emoji, count: matching.count,
+                mine: matching.contains { $0.$user.id == callerID }
+            )
+        }
+    }
+
     // MARK: - Comments
 
     @Sendable
@@ -281,6 +338,13 @@ struct CommunityBoardController: RouteCollection {
         let comments = try await query.limit(commentPageSize).all()
             .filter { !hidden.contains($0.$author.id) }
             .reversed()
+        // Opening a thread (first page) counts as reading it.
+        if req.query[UUID.self, at: "before"] == nil {
+            await CommunityReadMarker.touch(
+                communityID: try ctx.community.requireID(), userID: ctx.userID,
+                key: CommunityReadMarker.key(forPost: try post.requireID()), on: req.db
+            )
+        }
         return try await decorateComments(Array(comments), ctx: ctx, on: req.db)
     }
 

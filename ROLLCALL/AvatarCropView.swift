@@ -13,6 +13,11 @@ struct AvatarCropCandidate: Identifiable {
 /// zoom, then confirm. Nothing is uploaded until the user taps "Use Photo".
 struct AvatarCropView: View {
     let image: UIImage
+    /// Crop window shape: a circle for avatars, a rounded square for covers.
+    /// The output is a square either way.
+    var isCircular = true
+    /// Pixel size of the square output.
+    var outputDimension: CGFloat = 400
     /// Receives the square, already-downscaled crop when the user confirms.
     let onConfirm: (UIImage) -> Void
 
@@ -26,8 +31,10 @@ struct AvatarCropView: View {
     @State private var committedOffset: CGSize = .zero
 
     private let maxScale: CGFloat = 5
-    /// Pixel size of the uploaded square avatar.
-    private static let outputDimension: CGFloat = 400
+    private var cropShape: AnyShape {
+        isCircular ? AnyShape(Circle())
+                   : AnyShape(RoundedRectangle(cornerRadius: cropSide * 0.13, style: .continuous))
+    }
 
     var body: some View {
         NavigationStack {
@@ -39,11 +46,11 @@ struct AvatarCropView: View {
                     .frame(width: baseSize.width * scale, height: baseSize.height * scale)
                     .offset(offset)
 
-                // Dim everything outside the circular crop window.
+                // Dim everything outside the crop window.
                 Rectangle()
                     .fill(Color.black.opacity(0.62))
                     .overlay(
-                        Circle()
+                        cropShape
                             .frame(width: cropSide, height: cropSide)
                             .blendMode(.destinationOut)
                     )
@@ -51,7 +58,7 @@ struct AvatarCropView: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(false)
 
-                Circle()
+                cropShape
                     .stroke(Theme.gold.opacity(0.9), lineWidth: 2)
                     .frame(width: cropSide, height: cropSide)
                     .allowsHitTesting(false)
@@ -157,7 +164,7 @@ struct AvatarCropView: View {
 
     /// Renders exactly what sits inside the crop window into a small square image.
     private func croppedImage() -> UIImage {
-        let output = Self.outputDimension
+        let output = outputDimension
         let ratio = output / cropSide
         let width = baseSize.width * scale * ratio
         let height = baseSize.height * scale * ratio

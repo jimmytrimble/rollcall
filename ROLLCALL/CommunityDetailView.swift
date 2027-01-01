@@ -62,6 +62,9 @@ struct CommunityDetailView: View {
     /// nothing in them start folded so the page stays calm.
     @State private var expandedSections: [String: Bool] = [:]
     @State private var hasAppeared = false
+    @State private var showingCatchUp = false
+    /// Bumped to make the poll card reload (a vote was opened from Up next).
+    @State private var pollRefresh = 0
 
     private let service = CommunityService()
 
@@ -76,6 +79,7 @@ struct CommunityDetailView: View {
                 CommunityHeaderView(community: current)
                 joinButton
                 CommunityPillsRow(community: current)
+                CommunityWelcomeBanner(community: current)
                 if isEditing {
                     editingBar
                 }
@@ -87,7 +91,8 @@ struct CommunityDetailView: View {
                         onWatchTogether: { movie in
                             premierePreselect = movie
                             showingPlanEvent = true
-                        }
+                        },
+                        onPollCreated: { pollRefresh += 1 }
                     )
                 } else if current.isMember {
                     chatSection   // classic doorway while the layout loads
@@ -95,6 +100,7 @@ struct CommunityDetailView: View {
                 if current.isMember {
                     boardSection
                     CommunityPollCard(community: current)
+                        .id(pollRefresh)
                     eventsSection
                     partiesSection
                     roomsSection
@@ -120,7 +126,7 @@ struct CommunityDetailView: View {
             }
             .padding()
         }
-        .background(Theme.backgroundGradient.ignoresSafeArea())
+        .background(alignment: .top) { headerBackdrop }
         .navigationTitle(current.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -135,6 +141,13 @@ struct CommunityDetailView: View {
                             showingMembers = true
                         } label: {
                             Label("Members", systemImage: "person.3")
+                        }
+                    }
+                    if current.isMember, canCatchUp {
+                        Button {
+                            showingCatchUp = true
+                        } label: {
+                            Label("Update my progress", systemImage: "checkmark.circle")
                         }
                     }
                     if structure?.canEdit == true {
@@ -209,6 +222,13 @@ struct CommunityDetailView: View {
         .navigationDestination(for: CommunityThreadRoute.self) { route in
             CommunityThreadLoaderView(route: route)
         }
+        .sheet(isPresented: $showingCatchUp) {
+            if let structure {
+                CatchUpSheet(structure: structure) { milestoneID in
+                    await markWatchedThrough(milestoneID)
+                }
+            }
+        }
         .sheet(isPresented: $showingHeaderEditor) {
             CommunityHeaderEditorSheet(community: current) { updated in
                 current = updated
@@ -247,6 +267,42 @@ struct CommunityDetailView: View {
     }
 
     // MARK: - Structure (chat rooms, currently watching, milestones)
+
+    /// A soft, blurred wash of the cover behind the header, fading into the
+    /// page background. Decorative only.
+    private var headerBackdrop: some View {
+        ZStack(alignment: .top) {
+            Theme.backgroundGradient
+            CommunityCoverBackground(community: current, iconSize: 1, iconOpacity: 0)
+                .frame(height: 420)
+                .frame(maxWidth: .infinity)
+                .clipped()
+                .blur(radius: 50)
+                .opacity(0.45)
+                .mask(
+                    LinearGradient(colors: [.black, .black.opacity(0.6), .clear],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    /// There's a current title with spoiler-locked milestones already open —
+    /// i.e. something to be "caught up" on.
+    private var canCatchUp: Bool {
+        guard let structure, structure.currentlyWatching != nil else { return false }
+        return structure.milestones.contains { $0.isSpoilerLocked && !$0.isUpcoming }
+    }
+
+    private func markWatchedThrough(_ milestoneID: UUID?) async {
+        do {
+            structure = try await service.markWatchedThrough(current.id, milestoneID: milestoneID)
+            Haptics.success()
+        } catch {
+            Toasts.shared.showError(error)
+        }
+    }
 
     /// Non-optional view of `structure` for the sections (only built once loaded).
     private var structureBinding: Binding<CommunityStructureDTO> {
@@ -700,6 +756,9 @@ struct CommunityDetailView: View {
             current = try await service.acceptGuidelines(current.id)
             Haptics.success()
             await loadStructure()   // member sections appear as soon as they're in
+            // Joining mid-watch? Ask once where they are instead of making
+            // them unlock milestones one at a time.
+            if canCatchUp { showingCatchUp = true }
             await loadRooms()
             await loadEvents()
             await loadParties()

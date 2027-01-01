@@ -50,6 +50,10 @@ final class Community: Model, @unchecked Sendable {
     /// "movie" | "series" for the current title, and the season being watched.
     @OptionalField(key: "current_type") var currentType: String?
     @OptionalField(key: "current_season") var currentSeason: Int?
+    /// Wide backdrop art for the current title (TMDb), for the hero card.
+    @OptionalField(key: "current_backdrop_url") var currentBackdropURL: String?
+    /// Moderator-written note pinned to the top of the community home.
+    @OptionalField(key: "welcome_message") var welcomeMessage: String?
 
     // Club-style header, editable by owners/moderators.
     /// One-line pitch shown under the name.

@@ -39,6 +39,7 @@ struct CommunityController: RouteCollection {
         protected.patch(":communityID", use: update)
         protected.get("suggested", use: suggested)
         protected.get("proposed", use: proposed)
+        protected.get("nudges", use: nudges)
         protected.post(use: propose)
         protected.post(":communityID", "vote", use: voteProposal)
         protected.post(":communityID", "review", use: reviewProposal)
@@ -140,6 +141,64 @@ struct CommunityController: RouteCollection {
         }
     }
 
+    // MARK: - Nudges (Home tab)
+
+    /// Milestones that opened in the last few days in the caller's communities
+    /// and that they haven't marked watched yet. Newest first, at most three.
+    @Sendable
+    func nudges(req: Request) async throws -> [CommunityNudgeDTO] {
+        let user = try req.auth.require(User.self)
+        let userID = try user.requireID()
+
+        let memberships = try await CommunityMembership.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$status == CommunityMemberStatus.active.rawValue)
+            .all()
+        let communityIDs = memberships.map { $0.$community.id }
+        guard !communityIDs.isEmpty else { return [] }
+
+        let now = Date()
+        let days = (0...2).map {
+            CommunityStructureController.dayString(now.addingTimeInterval(Double(-$0) * 86_400))
+        }
+        let milestones = try await CommunityMilestone.query(on: req.db)
+            .filter(\.$community.$id ~~ communityIDs)
+            .filter(\.$date ~~ days)
+            .with(\.$community)
+            .all()
+        guard !milestones.isEmpty else { return [] }
+
+        let watched = Set(try await CommunityMilestoneProgress.query(on: req.db)
+            .filter(\.$milestone.$id ~~ milestones.map { try $0.requireID() })
+            .filter(\.$user.$id == userID)
+            .all()
+            .map { $0.$milestone.id })
+
+        return try milestones
+            .filter { milestone in
+                guard let id = milestone.id, !watched.contains(id),
+                      milestone.community.status == CommunityStatus.live.rawValue else { return false }
+                // Dated on (or before) its creation day = it was never "closed",
+                // so there's no opening to announce (e.g. the Kickoff).
+                if let created = milestone.createdAt,
+                   CommunityStructureController.dayString(created) >= (milestone.date ?? "") { return false }
+                return true
+            }
+            .sorted { ($0.date ?? "") > ($1.date ?? "") }
+            .prefix(3)
+            .map { milestone in
+                CommunityNudgeDTO(
+                    communityID: milestone.$community.id,
+                    communityName: milestone.community.name,
+                    milestoneID: try milestone.requireID(),
+                    milestoneTitle: milestone.title,
+                    showTitle: milestone.community.currentTitle,
+                    posterURL: milestone.community.currentPosterURL,
+                    date: milestone.date ?? ""
+                )
+            }
+    }
+
     // MARK: - Detail
 
     @Sendable
@@ -191,7 +250,15 @@ struct CommunityController: RouteCollection {
             }
             community.tags = tags.isEmpty ? nil : tags.joined(separator: ",")
         }
-        let text = [community.tagline ?? "", community.description, community.tags ?? ""].joined(separator: " ")
+        if let raw = body.welcomeMessage {
+            let welcome = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard welcome.count <= 280 else {
+                throw Abort(.badRequest, reason: "Keep the welcome note to 280 characters.")
+            }
+            community.welcomeMessage = welcome.isEmpty ? nil : welcome
+        }
+        let text = [community.tagline ?? "", community.description, community.tags ?? "",
+                    community.welcomeMessage ?? ""].joined(separator: " ")
         if ChatContentFilter.firstViolation(in: text) != nil {
             throw Abort(.badRequest, reason: "Some of that wording isn't allowed here.")
         }
