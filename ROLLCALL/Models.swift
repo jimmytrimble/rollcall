@@ -97,6 +97,8 @@ nonisolated struct CommunityDTO: Codable, Identifiable, Hashable {
     var moderatorName: String? = nil
     /// Only present on single-community responses.
     var moderatorAvatarBase64: String? = nil
+    /// False when the owner chose not to be shown. nil (older server) = shown.
+    var showsModerator: Bool? = nil
     /// Moderator-written note pinned to the top of the community home.
     var welcomeMessage: String? = nil
     /// What the community is watching now, for browse cards.
@@ -143,6 +145,8 @@ nonisolated struct UpdateCommunityRequest: Codable {
     var coverImageBase64: String? = nil
     /// Empty string clears the pinned welcome note.
     var welcomeMessage: String? = nil
+    /// Owner only: whether the "Moderated by" line names them.
+    var showsModerator: Bool? = nil
 }
 
 // MARK: - Community board (forum)

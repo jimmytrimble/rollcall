@@ -30,6 +30,9 @@ struct CommunityDTO: Content {
     let moderatorName: String?
     /// Only filled on single-community responses (never in lists).
     let moderatorAvatarBase64: String?
+    /// False when the owner chose not to be shown; the moderator fields above
+    /// are then nil for every caller.
+    let showsModerator: Bool
     /// Moderator-written note pinned to the top of the community home.
     let welcomeMessage: String?
     /// What the community is watching now, for browse cards.
@@ -45,10 +48,13 @@ struct CommunityDTO: Content {
         self.tags = community.tagList
         self.lastActivityAt = community.lastActivityAt
         self.coverVersion = community.coverVersion
-        self.moderatorID = moderator?.id
-        self.moderatorName = moderator?.displayName
+        let showsModerator = community.hideModerator != true
+        let shown = showsModerator ? moderator : nil
+        self.showsModerator = showsModerator
+        self.moderatorID = shown?.id
+        self.moderatorName = shown?.displayName
         self.moderatorAvatarBase64 = includeModeratorAvatar
-            ? moderator?.avatarData?.base64EncodedString() : nil
+            ? shown?.avatarData?.base64EncodedString() : nil
         self.id = try community.requireID()
         self.name = community.name
         self.slug = community.slug
@@ -115,6 +121,8 @@ struct UpdateCommunityRequest: Content {
     let coverImageBase64: String?
     /// Empty string clears the pinned welcome note.
     let welcomeMessage: String?
+    /// Owner only: whether the "Moderated by" line names them.
+    let showsModerator: Bool?
 }
 
 struct CommunityReportRequest: Content {

@@ -48,7 +48,9 @@ struct CommunityController: RouteCollection {
         protected.post(":communityID", "join", use: join)
         protected.post(":communityID", "leave", use: leave)
         protected.post(":communityID", "accept-guidelines", use: acceptGuidelines)
-        protected.post(":communityID", "report", use: report)
+        // Each report emails and notifies the admins.
+        protected.grouped(RateLimitMiddleware(limit: 5, window: 60, scope: "community-report", perUser: true))
+            .post(":communityID", "report", use: report)
         protected.post(":communityID", "members", ":userID", "ban", use: banMember)
     }
 
@@ -250,6 +252,13 @@ struct CommunityController: RouteCollection {
             }
             community.tags = tags.isEmpty ? nil : tags.joined(separator: ",")
         }
+        if let shows = body.showsModerator, shows != (community.hideModerator != true) {
+            // It's the owner's name on the line, so only they decide.
+            guard membership?.role == CommunityRole.owner.rawValue else {
+                throw Abort(.forbidden, reason: "Only the owner can change whether they're shown.")
+            }
+            community.hideModerator = !shows
+        }
         if let raw = body.welcomeMessage {
             let welcome = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             guard welcome.count <= 280 else {
@@ -364,9 +373,11 @@ struct CommunityController: RouteCollection {
         guard let existing, existing.status == CommunityMemberStatus.active.rawValue else {
             return .noContent
         }
+        let leaverID = existing.$user.id
         try await existing.delete(on: req.db)
         community.memberCount = max(0, community.memberCount - 1)
         try await community.save(on: req.db)
+        await CommunityChatHub.shared.disconnect(userID: leaverID, community: try community.requireID())
         return .noContent
     }
 
@@ -723,7 +734,7 @@ struct CommunityController: RouteCollection {
         guard (1...1000).contains(reason.count) else {
             throw Abort(.badRequest, reason: "Please describe the issue (up to 1000 characters).")
         }
-        let targetType = body.targetType ?? "community"
+        let targetType = String((body.targetType ?? "community").prefix(40))
 
         try await CommunityReport(
             communityID: try community.requireID(),
@@ -792,6 +803,26 @@ struct CommunityController: RouteCollection {
         if wasActive {
             community.memberCount = max(0, community.memberCount - 1)
             try await community.save(on: req.db)
+        }
+
+        // The ban applies now, not at their next reconnect: drop their chat
+        // sockets and pull them out of any live audio room here.
+        let communityID = try community.requireID()
+        await CommunityChatHub.shared.disconnect(userID: targetUserID, community: communityID)
+        let liveRooms = try await CommunityRoom.query(on: req.db)
+            .filter(\.$community.$id == communityID)
+            .filter(\.$status == CommunityRoomStatus.live.rawValue)
+            .all()
+        for room in liveRooms {
+            room.ban(targetUserID)
+            try await room.save(on: req.db)
+            do {
+                try await LiveKitRoomService.removeParticipant(
+                    identity: targetUserID.uuidString, room: room.livekitRoom, on: req
+                )
+            } catch {
+                req.logger.info("RemoveParticipant on ban failed (likely not in the room): \(error)")
+            }
         }
         return .noContent
     }

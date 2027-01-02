@@ -130,17 +130,57 @@ final class AuthStore {
         return false
     }
 
+    /// Where the last known profile lives for offline launches. It holds the
+    /// user's email, so it's an encrypted file that stays out of backups —
+    /// not UserDefaults, which lands in backups as a plain plist.
+    private static var cachedUserURL: URL? {
+        guard let directory = try? FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        ) else { return nil }
+        return directory.appendingPathComponent("cached-user.json")
+    }
+
     private static func cacheUser(_ user: User?) {
-        if let user, let data = try? JSONEncoder().encode(user) {
-            UserDefaults.standard.set(data, forKey: cachedUserKey)
-        } else {
-            UserDefaults.standard.removeObject(forKey: cachedUserKey)
+        // Earlier builds kept this in UserDefaults; make sure that copy is gone.
+        UserDefaults.standard.removeObject(forKey: cachedUserKey)
+        guard var url = cachedUserURL else { return }
+        guard let user, let data = try? JSONEncoder().encode(user) else {
+            try? FileManager.default.removeItem(at: url)
+            return
+        }
+        do {
+            // Readable after the first unlock so a background launch can restore.
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try url.setResourceValues(values)
+        } catch {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 
     private static func cachedUser() -> User? {
-        guard let data = UserDefaults.standard.data(forKey: cachedUserKey) else { return nil }
-        return try? JSONDecoder().decode(User.self, from: data)
+        if let url = cachedUserURL, let data = try? Data(contentsOf: url),
+           let user = try? JSONDecoder().decode(User.self, from: data) {
+            return user
+        }
+        // One-time move of the copy an earlier build left in UserDefaults.
+        guard let legacy = UserDefaults.standard.data(forKey: cachedUserKey),
+              let user = try? JSONDecoder().decode(User.self, from: legacy) else { return nil }
+        cacheUser(user)
+        return user
+    }
+
+    /// Removes what the signed-out account left on the device outside the app's
+    /// own screens: the premiere widget, Spotlight entries for the watchlist,
+    /// and personal history kept in UserDefaults.
+    private static func clearPersonalDeviceData() {
+        PremiereWidgetBridge.clear()
+        SpotlightIndexer.clear()
+        for key in ["recentMovieSearches", RecentlyViewed.defaultsKey, "likedReelGenres",
+                    "dismissedCommunityWelcomes", "dismissedCommunityNudges"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 
     func continueAsGuest() {
@@ -249,6 +289,7 @@ final class AuthStore {
         self.user = nil
         self.isGuest = false
         Self.cacheUser(nil)
+        Self.clearPersonalDeviceData()
         KeychainHelper.delete(key: tokenKey)
         KeychainHelper.delete(key: guestKey)
         await APIClient.shared.setAuthToken(nil)

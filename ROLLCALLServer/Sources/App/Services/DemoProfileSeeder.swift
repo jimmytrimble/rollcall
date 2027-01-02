@@ -468,8 +468,8 @@ enum DemoProfileSeeder {
         if InterestTags.parse(user.services).isEmpty {
             user.services = InterestTags.serialize(filler.services)
         }
-        user.isPublic = true
-        if user.showActivityFaces == nil { user.showActivityFaces = true }
+        // Privacy settings (isPublic, showActivityFaces) are the user's own
+        // choice and are never touched here.
         try await user.save(on: db)
         let userID = try user.requireID()
 
@@ -526,7 +526,9 @@ enum DemoProfileSeeder {
     /// invites get accepted, blocked stays blocked.
     private static func befriendTarget(_ app: Application) async {
         do {
-            let allUsers = try await User.query(on: app.db).all()
+            // Oldest account first: display names aren't unique, so a later
+            // sign-up that copies the target's name must never win the match.
+            let allUsers = try await User.query(on: app.db).sort(\.$createdAt, .ascending).all()
             guard let target = allUsers.first(where: {
                 $0.displayName.lowercased() == friendTargetName.lowercased()
             }), let targetID = target.id else {

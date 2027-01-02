@@ -64,6 +64,8 @@ final class Community: Model, @unchecked Sendable {
     @OptionalField(key: "last_activity_at") var lastActivityAt: Date?
     /// Bumped on each cover upload (cache-buster); nil = no uploaded cover.
     @OptionalField(key: "cover_version") var coverVersion: Int?
+    /// The owner opted out of the "Moderated by" line. nil/false = shown.
+    @OptionalField(key: "hide_moderator") var hideModerator: Bool?
 
     var tagList: [String] {
         (tags ?? "").split(separator: ",")

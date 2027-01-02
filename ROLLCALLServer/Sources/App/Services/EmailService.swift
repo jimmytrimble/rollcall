@@ -42,15 +42,23 @@ enum EmailService {
         let html = """
         <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:560px;margin:auto">
           <h2 style="color:#111">Community report</h2>
-          <p><b>Community:</b> \(communityName)</p>
-          <p><b>Reported by:</b> \(reporterLabel)</p>
-          <p><b>Target:</b> \(target)</p>
+          <p><b>Community:</b> \(escape(communityName))</p>
+          <p><b>Reported by:</b> \(escape(reporterLabel))</p>
+          <p><b>Target:</b> \(escape(target))</p>
           <p><b>Reason:</b></p>
-          <p style="white-space:pre-wrap;border-left:3px solid #ccc;padding:4px 0 4px 12px;color:#333">\(reason)</p>
+          <p style="white-space:pre-wrap;border-left:3px solid #ccc;padding:4px 0 4px 12px;color:#333">\(escape(reason))</p>
           <p style="color:#888;font-size:12px">Review and act within 24 hours.</p>
         </div>
         """
         await send(to: admin, subject: subject, html: html, devCode: nil, on: req)
+    }
+
+    /// HTML-escapes user-written text before it goes into an email body.
+    private static func escape(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
     }
 
     private static func send(to email: String, subject: String, html: String, devCode: String?, on req: Request) async {

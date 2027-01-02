@@ -38,4 +38,11 @@ enum PremiereWidgetBridge {
         defaults.set(data, forKey: defaultsKey)
         WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
     }
+
+    /// Empties the widget on sign-out so it stops showing the previous
+    /// account's premieres.
+    static func clear() {
+        UserDefaults(suiteName: suiteName)?.removeObject(forKey: defaultsKey)
+        WidgetCenter.shared.reloadTimelines(ofKind: widgetKind)
+    }
 }

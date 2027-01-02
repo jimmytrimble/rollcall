@@ -46,14 +46,23 @@ struct RateLimitMiddleware: AsyncMiddleware {
     /// Namespace so, e.g., "auth" and "resolve" don't share a budget.
     let scope: String
 
-    init(limit: Int, window: TimeInterval = 60, scope: String) {
+    /// Key on the signed-in account instead of the IP. Use on routes behind the
+    /// authenticator, where the abuse to stop is one account in a loop.
+    let perUser: Bool
+
+    init(limit: Int, window: TimeInterval = 60, scope: String, perUser: Bool = false) {
         self.limit = limit
         self.window = window
         self.scope = scope
+        self.perUser = perUser
     }
 
     func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
-        let key = "\(scope):\(Self.clientIP(request))"
+        var client = Self.clientIP(request)
+        if perUser, let userID = request.auth.get(User.self)?.id {
+            client = "u:\(userID.uuidString)"
+        }
+        let key = "\(scope):\(client)"
         guard await RateLimitStore.shared.allow(key: key, limit: limit, window: window) else {
             throw Abort(.tooManyRequests, reason: "Too many requests. Please slow down and try again shortly.")
         }
@@ -72,5 +81,24 @@ struct RateLimitMiddleware: AsyncMiddleware {
             if !trimmed.isEmpty { return trimmed }
         }
         return request.remoteAddress?.ipAddress ?? "unknown"
+    }
+}
+
+/// Catch-all ceiling for every signed-in client, so no single account can hammer
+/// the API (and the paid/quota-limited services behind it) in a loop. Keyed on
+/// the bearer token; requests without one are left to the per-route limits.
+struct GlobalRateLimitMiddleware: AsyncMiddleware {
+    static let limit = 600
+    static let window: TimeInterval = 60
+
+    func respond(to request: Request, chainingTo next: any AsyncResponder) async throws -> Response {
+        if let token = request.headers.bearerAuthorization?.token, !token.isEmpty {
+            // A stable, non-reversible stand-in for the token as the map key.
+            let key = "global:\(token.hashValue)"
+            guard await RateLimitStore.shared.allow(key: key, limit: Self.limit, window: Self.window) else {
+                throw Abort(.tooManyRequests, reason: "Too many requests. Please slow down and try again shortly.")
+            }
+        }
+        return try await next.respond(to: request)
     }
 }

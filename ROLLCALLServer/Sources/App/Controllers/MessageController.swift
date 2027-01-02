@@ -65,7 +65,7 @@ struct MessageController: RouteCollection {
 
         return try order.map { otherID in
             ConversationDTO(
-                user: try UserDTO(others[otherID]!),
+                user: try UserDTO(others[otherID]!, viewerIsFriend: true),
                 lastMessage: try MessageDTO(latest[otherID]!, viewerID: userID),
                 unreadCount: unread[otherID] ?? 0
             )

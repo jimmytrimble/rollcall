@@ -11,12 +11,14 @@ struct WatchPartyController: RouteCollection {
             .grouped("watch-parties")
 
         premium.get(use: listPending)
-        premium.post(use: create)
+        // Creating, inviting and declining each push to other people.
+        let pushing = premium.grouped(RateLimitMiddleware(limit: 10, window: 60, scope: "party-push", perUser: true))
+        pushing.post(use: create)
         premium.get(":partyID", use: get)
         premium.post(":partyID", "ready", use: markReady)
         premium.post(":partyID", "start", use: hostStart)
-        premium.post(":partyID", "invite", use: inviteMore)
-        premium.post(":partyID", "decline", use: decline)
+        pushing.post(":partyID", "invite", use: inviteMore)
+        pushing.post(":partyID", "decline", use: decline)
         premium.post(":partyID", "vote", use: vote)
         premium.post(":partyID", "continue", use: continueSwiping)
         premium.delete(":partyID", use: end)
@@ -743,8 +745,17 @@ struct WatchPartyController: RouteCollection {
         participantIDs: [User.IDValue],
         on db: any Database
     ) async throws -> [WatchPartyDeckEntry] {
+        // The host (first) offers their own list; everyone else's is included
+        // only if they haven't marked their saved titles private.
+        let others = Array(participantIDs.dropFirst())
+        let privateIDs = others.isEmpty ? [] : try await User.query(on: db)
+            .filter(\.$id ~~ others)
+            .filter(\.$savedVisibility == ProfileVisibility.private.rawValue)
+            .all()
+            .compactMap(\.id)
+        let sourceIDs = participantIDs.filter { !privateIDs.contains($0) }
         let saved = try await SavedMovie.query(on: db)
-            .filter(\.$user.$id ~~ participantIDs)
+            .filter(\.$user.$id ~~ sourceIDs)
             .all()
         var seen = Set<String>()
         var entries: [WatchPartyDeckEntry] = []

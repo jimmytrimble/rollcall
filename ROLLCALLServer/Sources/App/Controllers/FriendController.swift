@@ -10,11 +10,15 @@ struct FriendController: RouteCollection {
         let friends = protected.grouped("friends")
         friends.get(use: list)
         friends.get("search", use: searchUsers)
-        friends.post("requests", use: sendRequest)
+        // Throttled: a request by email doubles as an "is this email registered?" lookup.
+        friends.grouped(RateLimitMiddleware(limit: 10, window: 60, scope: "friend-request"))
+            .post("requests", use: sendRequest)
         friends.post(":friendshipID", "accept", use: accept)
         friends.delete(":friendshipID", use: removeOrDecline)
         friends.get("users", ":userID", "movies", use: friendSavedMovies)
-        friends.post("users", ":userID", "share", use: shareMovie)
+        // Each share pushes a notification to the friend.
+        friends.grouped(RateLimitMiddleware(limit: 15, window: 60, scope: "share", perUser: true))
+            .post("users", ":userID", "share", use: shareMovie)
 
         // Premium: shared watchlists are an experience/capacity feature.
         // Rejections here are 402 (PremiumMiddleware) so the client can route
@@ -63,7 +67,7 @@ struct FriendController: RouteCollection {
             let otherUser = iAmRequester ? friendship.addressee : friendship.requester
             return FriendDTO(
                 friendshipID: try friendship.requireID(),
-                user: try UserDTO(otherUser),
+                user: try UserDTO(otherUser, viewerIsFriend: friendship.status == .accepted),
                 status: friendship.status,
                 direction: iAmRequester ? .outgoing : .incoming,
                 since: friendship.updatedAt ?? friendship.createdAt
@@ -155,6 +159,10 @@ struct FriendController: RouteCollection {
         if targetID == userID {
             throw Abort(.badRequest, reason: "You cannot add yourself as a friend")
         }
+        // A blocked pair looks exactly like "no such user" in both directions.
+        if try await SafetyController.isBlockedBetween(userID, targetID, on: req.db) {
+            throw Abort(.notFound, reason: "No user with that name or email")
+        }
 
         let existing = try await Friendship.query(on: req.db)
             .group(.or) { group in
@@ -213,7 +221,7 @@ struct FriendController: RouteCollection {
 
         return FriendDTO(
             friendshipID: try friendship.requireID(),
-            user: try UserDTO(friendship.requester),
+            user: try UserDTO(friendship.requester, viewerIsFriend: true),
             status: friendship.status,
             direction: .incoming,
             since: friendship.updatedAt ?? friendship.createdAt
@@ -569,6 +577,15 @@ struct FriendController: RouteCollection {
             throw Abort(.badRequest, reason: "Invalid userID")
         }
         let body = try req.content.decode(ShareMovieRequest.self)
+        // This text lands in the friend's push notification — keep it bounded.
+        guard body.imdbID.count <= 20, body.title.count <= 300,
+              (body.message ?? "").count <= 500,
+              (body.posterURL ?? "").count <= 500, (body.year ?? "").count <= 20 else {
+            throw Abort(.badRequest, reason: "That's a bit long — shorten your note and try again.")
+        }
+        if let message = body.message, ChatContentFilter.firstViolation(in: message) != nil {
+            throw Abort(.badRequest, reason: "Some of that wording isn't allowed here.")
+        }
 
         try await requireAcceptedFriendship(userID: userID, otherID: recipientID, on: req.db)
 
@@ -601,7 +618,7 @@ struct FriendController: RouteCollection {
 
             return SharedMovieDTO(
                 id: try existing.requireID(),
-                fromUser: try UserDTO(user),
+                fromUser: try UserDTO(user, viewerIsFriend: true),
                 imdbID: existing.imdbID,
                 title: existing.title,
                 year: existing.year,
@@ -635,7 +652,7 @@ struct FriendController: RouteCollection {
 
         return SharedMovieDTO(
             id: try share.requireID(),
-            fromUser: try UserDTO(user),
+            fromUser: try UserDTO(user, viewerIsFriend: true),
             imdbID: share.imdbID,
             title: share.title,
             year: share.year,
@@ -660,7 +677,7 @@ struct FriendController: RouteCollection {
         return try shares.map { share in
             SharedMovieDTO(
                 id: try share.requireID(),
-                fromUser: try UserDTO(share.sender),
+                fromUser: try UserDTO(share.sender, viewerIsFriend: true),
                 imdbID: share.imdbID,
                 title: share.title,
                 year: share.year,
@@ -708,6 +725,10 @@ struct FriendController: RouteCollection {
         otherID: User.IDValue,
         on db: any Database
     ) async throws {
+        // Blocking doesn't delete the friendship row, so check it explicitly.
+        if try await SafetyController.isBlockedBetween(userID, otherID, on: db) {
+            throw Abort(.forbidden, reason: "You are not friends with this user")
+        }
         let friendship = try await Friendship.query(on: db)
             .filter(\.$status == .accepted)
             .group(.or) { group in

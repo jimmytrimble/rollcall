@@ -165,6 +165,10 @@ migration registered before them.
   community poll from the Up next shelf (3-day vote, premiere night in 7 days).
 - **Welcome note:** `welcomeMessage` (≤280) via `PATCH /communities/:id`; shown as a
   dismissible banner under the pills (dismissal keyed to the note's text).
+- **Moderator visibility:** the owner can turn off "Show me as moderator" in Edit
+  header (`showsModerator` via `PATCH /communities/:id`, owner only; column
+  `hide_moderator`, migration `AddCommunityModeratorVisibility`). Shown by default.
+  When off, the server omits `moderatorID/Name/AvatarBase64` for every caller.
 - **Art:** `current_backdrop_url` (TMDb) backs the Currently watching hero; the
   detail page has a blurred cover wash; covers are cropped square at 900px.
 - **Migrations:** `AddCommunityWelcomeFields` (before `SeedOfficialCommunities`),

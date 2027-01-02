@@ -194,7 +194,7 @@ struct ProfileController: RouteCollection {
             .all() : []
 
         return ProfileDTO(
-            user: try UserDTO(owner, viewerIsSelf: isSelf),
+            user: try UserDTO(owner, viewerIsSelf: isSelf, viewerIsFriend: true),
             isSelf: ownerID == viewerID,
             isFriend: isFriend,
             savedCount: saved.count,

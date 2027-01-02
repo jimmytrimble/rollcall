@@ -27,7 +27,10 @@ enum LiveKitTokenService {
         name: String,
         room: String,
         canPublish: Bool,
-        ttl: TimeInterval = 60 * 60
+        // Only bounds how long the token can START a connection; LiveKit keeps
+        // connected participants refreshed. Short, so a removed or banned user
+        // can't reconnect with a token they saved earlier.
+        ttl: TimeInterval = 10 * 60
     ) throws -> String {
         let grant: [String: Any] = [
             "room": room,

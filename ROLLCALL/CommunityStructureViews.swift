@@ -2022,6 +2022,7 @@ struct CommunityHeaderEditorSheet: View {
     @State private var about: String
     @State private var tags: [String]
     @State private var welcome: String
+    @State private var showsModerator: Bool
     @State private var customTag = ""
     @State private var isSaving = false
     @State private var photoItem: PhotosPickerItem?
@@ -2046,6 +2047,7 @@ struct CommunityHeaderEditorSheet: View {
         _about = State(initialValue: community.description)
         _tags = State(initialValue: community.tags ?? [])
         _welcome = State(initialValue: community.welcomeMessage ?? "")
+        _showsModerator = State(initialValue: community.showsModerator ?? true)
     }
 
     var body: some View {
@@ -2075,6 +2077,10 @@ struct CommunityHeaderEditorSheet: View {
                                 .lineLimit(2...5)
                                 .foregroundStyle(Theme.textPrimary)
                                 .onChange(of: welcome) { welcome = String(welcome.prefix(280)) }
+                        }
+                        // It's the owner's name on the line, so only they see this.
+                        if community.myRole == "owner" {
+                            moderatorVisibilitySection
                         }
                     }
                     .padding()
@@ -2247,6 +2253,23 @@ struct CommunityHeaderEditorSheet: View {
         .clubCard()
     }
 
+    // MARK: Moderator visibility
+
+    private var moderatorVisibilitySection: some View {
+        Toggle(isOn: $showsModerator) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Show me as moderator")
+                    .font(.subheadline.weight(.bold)).foregroundStyle(Theme.textPrimary)
+                Text(showsModerator
+                     ? "Your name and photo appear under the community name."
+                     : "The header won't say who moderates this community.")
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .tint(Theme.gold)
+        .clubCard()
+    }
+
     private func toggle(_ tag: String) {
         if let index = tags.firstIndex(of: tag) {
             tags.remove(at: index)
@@ -2290,6 +2313,10 @@ struct CommunityHeaderEditorSheet: View {
             tags: tags,
             welcomeMessage: welcome.trimmingCharacters(in: .whitespacesAndNewlines)
         )
+        // Only sent when the owner actually flipped it.
+        if showsModerator != (community.showsModerator ?? true) {
+            changes.showsModerator = showsModerator
+        }
         if let newCover {
             changes.coverImageBase64 = newCover.base64EncodedString()
         } else if removeCover, community.coverVersion != nil {

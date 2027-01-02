@@ -41,6 +41,15 @@ struct SubscriptionController: RouteCollection {
             throw Abort(.badRequest, reason: "That purchase doesn't match a ROLL.CALL subscription.")
         }
 
+        // A refunded/revoked purchase keeps a validly signed receipt forever.
+        // Apple told us about it via the webhook — never let it be replayed.
+        if let transactionID = transaction.transactionId,
+           try await RevokedTransaction.query(on: req.db)
+            .filter(\.$transactionID == transactionID)
+            .first() != nil {
+            throw Abort(.badRequest, reason: "That purchase was refunded, so it can't be restored.")
+        }
+
         // A purchase belongs to exactly one account: if another user already
         // registered this originalTransactionId, don't let a second account
         // replay the same receipt for free premium.
@@ -80,6 +89,17 @@ struct SubscriptionController: RouteCollection {
         }
 
         let transaction = try await iap.verifyTransaction(signedTransactionInfo)
+
+        // Remember refunded/revoked transactions so their old receipts can't be
+        // replayed through the client verify endpoint later.
+        let isRevocation = transaction.revocationDate != nil || type == .refund || type == .revoke
+        if isRevocation, let transactionID = transaction.transactionId {
+            do {
+                try await RevokedTransaction(transactionID: transactionID).save(on: req.db)
+            } catch where isConstraintViolation(error) {
+                // Already recorded (Apple retries notifications).
+            }
+        }
 
         guard let originalID = transaction.originalTransactionId else {
             req.logger.warning("App Store notification \(payload.rawNotificationType ?? "?") carried no originalTransactionId")

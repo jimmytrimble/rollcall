@@ -37,3 +37,17 @@ struct AddCommunityEngagement: AsyncMigration {
         try await database.schema("community_post_reactions").delete()
     }
 }
+
+/// `communities.hide_moderator`: the owner opted out of the "Moderated by"
+/// line. Nullable — nil/false means shown, which is the default. Registered
+/// BEFORE every migration that reads the `Community` model (see
+/// `AddCommunityHeaderFields`).
+struct AddCommunityModeratorVisibility: AsyncMigration {
+    func prepare(on database: any Database) async throws {
+        try await database.schema("communities").field("hide_moderator", .bool).update()
+    }
+
+    func revert(on database: any Database) async throws {
+        try await database.schema("communities").deleteField("hide_moderator").update()
+    }
+}

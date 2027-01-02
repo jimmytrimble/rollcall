@@ -230,7 +230,7 @@ struct GameController: RouteCollection {
             .compactMap { r -> GameFriendResultDTO? in
                 guard let friend = byID[r.$user.id] else { return nil }
                 // Default UserDTO init redacts private fields (email, subscription).
-                return GameFriendResultDTO(user: try UserDTO(friend), attempts: r.attempts, won: r.status == "won")
+                return GameFriendResultDTO(user: try UserDTO(friend, viewerIsFriend: true), attempts: r.attempts, won: r.status == "won")
             }
             .sorted {
                 if $0.won != $1.won { return $0.won }

@@ -489,15 +489,23 @@ struct CommunityBoardController: RouteCollection {
             }
         }
 
+        // An owner who opted out of "Moderated by" reads as a regular member
+        // to everyone except the moderation team.
+        let hideOwner = hidesOwner(from: ctx)
+        func shownRole(_ role: String) -> String {
+            hideOwner && role == CommunityRole.owner.rawValue ? CommunityRole.member.rawValue : role
+        }
+
         return memberships
-            .sorted { rank($0.role) < rank($1.role) }
+            .sorted { rank(shownRole($0.role)) < rank(shownRole($1.role)) }
             .map { membership in
                 let user = membership.user
                 return CommunityMemberDTO(
                     userID: membership.$user.id,
                     displayName: user.displayName,
-                    name: user.name,
-                    role: membership.role,
+                    // Real names stay off the list for friends-only profiles.
+                    name: user.isPublic ? user.name : nil,
+                    role: shownRole(membership.role),
                     avatarBase64: user.avatarData?.base64EncodedString(),
                     joinedAt: membership.createdAt
                 )
@@ -685,12 +693,22 @@ struct CommunityBoardController: RouteCollection {
             .filter(\.$user.$id ~~ unique)
             .filter(\.$status == CommunityMemberStatus.active.rawValue)
             .all()
+        let hideOwner = hidesOwner(from: ctx)
         return memberships.reduce(into: [:]) { out, membership in
-            if membership.role == CommunityRole.owner.rawValue
-                || membership.role == CommunityRole.moderator.rawValue {
+            if membership.role == CommunityRole.owner.rawValue {
+                if !hideOwner { out[membership.$user.id] = membership.role }
+            } else if membership.role == CommunityRole.moderator.rawValue {
                 out[membership.$user.id] = membership.role
             }
         }
+    }
+
+    /// True when the owner turned off "Show me as moderator" and the caller
+    /// isn't on the moderation team (who still need to see who's who).
+    private func hidesOwner(from ctx: Context) -> Bool {
+        guard ctx.community.hideModerator == true else { return false }
+        let role = ctx.membership?.role
+        return role != CommunityRole.owner.rawValue && role != CommunityRole.moderator.rawValue
     }
 
     private func findPost(_ req: Request, in community: Community) async throws -> CommunityPost {

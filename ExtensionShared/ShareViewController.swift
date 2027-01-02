@@ -38,6 +38,9 @@ final class ShareModel {
         case analyzing
         case analyzingVideo
         case identifying
+        /// Waiting for the user to allow sending their own image/video frames
+        /// to the server for identification.
+        case confirmUpload
         case review
         case empty
         case saving
@@ -77,6 +80,30 @@ final class ShareModel {
     private(set) var unmatched: [String] = []
     /// imdbIDs the user has chosen to save (defaults to all explicit matches).
     var selected: Set<String> = []
+
+    // MARK: Upload consent
+
+    /// "Always send" choice for identifying the user's own screenshots/videos.
+    private static let alwaysUploadKey = "share_identify_always_upload"
+    private var uploadDecision: CheckedContinuation<Bool, Never>?
+
+    /// Asks before the user's own screenshot or video frames leave the device.
+    /// Stills that come from a public post's preview image don't need this.
+    private func confirmUpload() async -> Bool {
+        if UserDefaults.standard.bool(forKey: Self.alwaysUploadKey) { return true }
+        let previous = phase
+        phase = .confirmUpload
+        let allowed = await withCheckedContinuation { uploadDecision = $0 }
+        uploadDecision = nil
+        phase = previous
+        return allowed
+    }
+
+    func answerUpload(allow: Bool, always: Bool = false) {
+        if allow && always { UserDefaults.standard.set(true, forKey: Self.alwaysUploadKey) }
+        uploadDecision?.resume(returning: allow)
+        uploadDecision = nil
+    }
 
     private weak var extensionContext: NSExtensionContext?
 
@@ -241,7 +268,14 @@ final class ShareModel {
                     // Tier 2 — server vision model, only when the free tiers
                     // couldn't identify it. A 503 ("not configured") or other
                     // hiccup degrades silently to whatever we have.
-                    if visualGuesses.isEmpty, !serverFrames.isEmpty {
+                    // A post's public preview image goes straight up; the
+                    // user's own screenshot or video frames need their OK.
+                    let isPersonalContent = input.stillImage == nil
+                    var mayUpload = visualGuesses.isEmpty && !serverFrames.isEmpty
+                    if mayUpload, isPersonalContent {
+                        mayUpload = await confirmUpload()
+                    }
+                    if mayUpload {
                         do {
                             let identified = try await api.identifyImages(serverFrames, context: input.captionHint)
                             let ranked = identified.matches.filter { $0.confidence == "high" }
@@ -341,6 +375,7 @@ final class ShareModel {
     }
 
     func cancel() {
+        answerUpload(allow: false)
         extensionContext?.cancelRequest(
             withError: NSError(domain: "com.moviebuff.share", code: 0)
         )
@@ -681,6 +716,12 @@ struct ShareRootView: View {
                 subtitle: "Analyzing stills from the post.",
                 spinner: true
             )
+        case .confirmUpload:
+            UploadConsentView(
+                send: { model.answerUpload(allow: true) },
+                always: { model.answerUpload(allow: true, always: true) },
+                skip: { model.answerUpload(allow: false) }
+            )
         case .saving:
             StatusView(systemImage: "square.and.arrow.down", title: "Saving…", spinner: true)
         case .done(let count):
@@ -931,6 +972,42 @@ private struct UpsellView: View {
             .controlSize(.large)
             Button("Not now", action: dismiss)
                 .font(.subheadline)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Asks before the user's own image or video frames are sent for identification.
+private struct UploadConsentView: View {
+    let send: () -> Void
+    let always: () -> Void
+    let skip: () -> Void
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "photo.badge.arrow.down")
+                .font(.system(size: 52))
+                .foregroundStyle(.tint)
+            Text("Send this to identify it?")
+                .font(.title2.bold())
+                .multilineTextAlignment(.center)
+            Text("We couldn't name the title on your device. ROLL.CALL can send up to three frames from what you shared to its identification service. They're used only to find the title.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Spacer()
+            Button(action: send) {
+                Text("Send to identify").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            Button("Always send", action: always)
+                .font(.subheadline)
+            Button("Not now", action: skip)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

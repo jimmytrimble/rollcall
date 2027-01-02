@@ -58,6 +58,18 @@ actor CommunityChatHub {
         }
     }
 
+    /// Closes every live socket a user has in this community (ban / leave), so
+    /// they stop receiving and sending straight away.
+    func disconnect(userID: UUID, community: UUID) {
+        for (key, connections) in rooms where key.community == community {
+            for connection in connections.values where connection.userID == userID {
+                rooms[key]?[connection.id] = nil
+                _ = connection.ws.close(code: .policyViolation)
+            }
+            if rooms[key]?.isEmpty == true { rooms[key] = nil }
+        }
+    }
+
     func participantCount(community: UUID) -> Int {
         rooms.filter { $0.key.community == community }.reduce(0) { $0 + $1.value.count }
     }

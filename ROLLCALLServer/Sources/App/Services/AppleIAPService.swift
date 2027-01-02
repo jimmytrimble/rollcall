@@ -5,6 +5,8 @@ import AppStoreServerLibrary
 /// A verified App Store transaction, normalized so callers don't depend on which
 /// path (Apple-verified vs. local decode) produced it.
 struct DecodedTransaction: Sendable {
+    /// This specific transaction (each renewal gets its own).
+    let transactionId: String?
     let originalTransactionId: String?
     let productId: String?
     let expiresDate: Date?
@@ -19,6 +21,8 @@ struct DecodedTransaction: Sendable {
 ///   - `APPLE_APP_APPLE_ID`      The app's numeric App Store id. Required to verify
 ///                               *production* transactions; sandbox works without it.
 ///   - `APPLE_IAP_ONLINE_CHECKS` `"true"` to enable OCSP revocation + expiry checks.
+///   - `APPLE_IAP_ALLOW_SANDBOX` `"false"` rejects sandbox purchases (TestFlight /
+///                               App Review). Default: accepted.
 ///   - `APPLE_IAP_ALLOW_UNVERIFIED` `"true"` disables signature verification and
 ///                               decodes the payload directly. ONLY for local Xcode
 ///                               StoreKit testing, whose transactions are signed by a
@@ -55,10 +59,15 @@ struct AppleIAPService {
         } else {
             logger.warning("APPLE_APP_APPLE_ID not set — production IAP verification disabled (sandbox only).")
         }
-        verifiers.append(try SignedDataVerifier(
-            rootCertificates: rootCerts, bundleId: bundleId, appAppleId: appAppleId,
-            environment: .sandbox, enableOnlineChecks: onlineChecks
-        ))
+        // Sandbox (TestFlight, App Review, Xcode sandbox accounts) is accepted
+        // unless APPLE_IAP_ALLOW_SANDBOX=false. Keep it on while the app is in
+        // review — App Review buys in the sandbox against the production server.
+        if Environment.get("APPLE_IAP_ALLOW_SANDBOX")?.lowercased() != "false" {
+            verifiers.append(try SignedDataVerifier(
+                rootCertificates: rootCerts, bundleId: bundleId, appAppleId: appAppleId,
+                environment: .sandbox, enableOnlineChecks: onlineChecks
+            ))
+        }
 
         return AppleIAPService(verifiers: verifiers, allowUnverified: false)
     }
@@ -77,6 +86,7 @@ struct AppleIAPService {
             switch await verifier.verifyAndDecodeTransaction(signedTransaction: jws) {
             case .valid(let p):
                 return DecodedTransaction(
+                    transactionId: p.transactionId,
                     originalTransactionId: p.originalTransactionId,
                     productId: p.productId,
                     expiresDate: p.expiresDate,
@@ -119,6 +129,7 @@ struct AppleIAPService {
     // MARK: - Insecure local fallback (Xcode StoreKit testing only)
 
     private struct RawPayload: Decodable {
+        let transactionId: String?
         let originalTransactionId: String?
         let productId: String?
         let expiresDate: Int64?    // ms since epoch
@@ -132,6 +143,7 @@ struct AppleIAPService {
         }
         let raw = try JSONDecoder().decode(RawPayload.self, from: data)
         return DecodedTransaction(
+            transactionId: raw.transactionId,
             originalTransactionId: raw.originalTransactionId,
             productId: raw.productId,
             expiresDate: raw.expiresDate.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000.0) },

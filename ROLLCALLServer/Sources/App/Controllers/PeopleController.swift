@@ -8,6 +8,8 @@ struct PeopleController: RouteCollection {
         let protected = routes
             .grouped(UserToken.authenticator(), User.guardMiddleware())
             .grouped("people")
+            // One filmography fans out to dozens of TMDb calls.
+            .grouped(RateLimitMiddleware(limit: 30, window: 60, scope: "people", perUser: true))
 
         protected.get("search", use: search)
         protected.get(":tmdbID", "movies", use: filmography)

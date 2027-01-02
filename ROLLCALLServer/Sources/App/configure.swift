@@ -62,6 +62,7 @@ public func configure(_ app: Application) async throws {
     // Must precede every migration that reads the Community model (see its doc).
     app.migrations.add(AddCommunityHeaderFields())
     app.migrations.add(AddCommunityWelcomeFields())
+    app.migrations.add(AddCommunityModeratorVisibility())
     app.migrations.add(SeedOfficialCommunities())
     app.migrations.add(AddReelsQuota())
     app.migrations.add(CreateCommunityPoll())
@@ -74,6 +75,7 @@ public func configure(_ app: Application) async throws {
     app.migrations.add(PromoteFirstCommunityOwners())
     app.migrations.add(AddCommunityClubFeatures())
     app.migrations.add(AddCommunityEngagement())
+    app.migrations.add(CreateRevokedTransaction())
 
     // Always run pending migrations at boot. Fluent tracks which ones have already run,
     // so re-applying is a no-op — safe in production and lets Render deploys migrate
@@ -81,6 +83,7 @@ public func configure(_ app: Application) async throws {
     try await app.autoMigrate()
 
     app.routes.defaultMaxBodySize = "1mb"
+    app.middleware.use(GlobalRateLimitMiddleware())
 
     // Bind to all interfaces so devices on the same LAN (phones, etc.) can reach the server.
     // Override with `--hostname` / `--port` CLI flags if needed.

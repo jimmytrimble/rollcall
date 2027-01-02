@@ -66,18 +66,25 @@ struct UserDTO: Content {
     /// `viewerIsSelf` defaults to false so call sites describing *another* user
     /// can't accidentally leak private fields — pass true only where the DTO is
     /// the requesting user themself.
-    init(_ user: User, viewerIsSelf: Bool = false) throws {
+    ///
+    /// A friends-only profile (`isPublic == false`) is reduced to handle + avatar
+    /// for anyone who isn't the user or an accepted friend: no real name, bio,
+    /// interests, or services. Pass `viewerIsFriend: true` only where the
+    /// friendship (or the profile access check) has already been established.
+    init(_ user: User, viewerIsSelf: Bool = false, viewerIsFriend: Bool = false) throws {
+        let full = viewerIsSelf || viewerIsFriend || user.isPublic
         self.id = try user.requireID()
         self.email = viewerIsSelf ? user.email : nil
         self.displayName = user.displayName
-        self.name = user.name
-        self.interests = InterestTags.parse(user.interests)
-        self.services = InterestTags.parse(user.services)
+        self.name = full ? user.name : nil
+        self.interests = full ? InterestTags.parse(user.interests) : []
+        self.services = full ? InterestTags.parse(user.services) : []
         self.isPremium = user.isPremium
-        self.isAdmin = user.isAdmin == true
+        // Who the admins are is nobody else's business.
+        self.isAdmin = viewerIsSelf && user.isAdmin == true
         self.subscriptionExpiresAt = viewerIsSelf ? user.subscriptionExpiresAt : nil
         self.subscriptionProvider = viewerIsSelf ? user.subscriptionProvider : nil
-        self.bio = user.bio
+        self.bio = full ? user.bio : nil
         self.isPublic = user.isPublic
         self.showActivityFaces = user.showActivityFaces == true
         self.avatarBase64 = user.avatarData?.base64EncodedString()

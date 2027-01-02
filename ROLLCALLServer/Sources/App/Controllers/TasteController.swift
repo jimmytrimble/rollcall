@@ -130,7 +130,7 @@ struct TasteController: RouteCollection {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
         let currentYear = calendar.component(.year, from: Date())
-        let year = (try? req.query.get(Int.self, at: "year")) ?? currentYear
+        let year = min(max((try? req.query.get(Int.self, at: "year")) ?? currentYear, 2000), currentYear + 1)
         guard let start = calendar.date(from: DateComponents(year: year, month: 1, day: 1)),
               let end = calendar.date(from: DateComponents(year: year + 1, month: 1, day: 1)) else {
             throw Abort(.badRequest, reason: "Invalid year")

@@ -294,11 +294,29 @@ struct AuthController: RouteCollection {
         }
         let userID = try user.requireID()
 
+        // At most 3 codes per account per hour. Each code allows 5 guesses, so
+        // without this cap an attacker could keep requesting fresh codes and
+        // guess forever. Spent codes are kept (marked used) so they count here.
+        let hourAgo = Date().addingTimeInterval(-60 * 60)
+        try await PasswordResetToken.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$createdAt < Date().addingTimeInterval(-24 * 60 * 60))
+            .delete()
+        let recent = try await PasswordResetToken.query(on: req.db)
+            .filter(\.$user.$id == userID)
+            .filter(\.$createdAt > hourAgo)
+            .count()
+        guard recent < 3 else {
+            req.logger.notice("Password reset throttled for user=\(userID)")
+            return .noContent
+        }
+
         // Invalidate any prior unused tokens for this user.
         try await PasswordResetToken.query(on: req.db)
             .filter(\.$user.$id == userID)
             .filter(\.$used == false)
-            .delete()
+            .set(\.$used, to: true)
+            .update()
 
         let code = String(format: "%06d", Int.random(in: 0...999_999))
         let expiration = Date().addingTimeInterval(30 * 60)  // 30 minutes
@@ -324,7 +342,7 @@ struct AuthController: RouteCollection {
             .filter(\.$email == normalizedEmail)
             .first()
         else {
-            throw Abort(.badRequest, reason: "Invalid code or email")
+            throw Abort(.badRequest, reason: "Invalid or expired code")
         }
         let userID = try user.requireID()
 
@@ -342,12 +360,11 @@ struct AuthController: RouteCollection {
         }
         guard token.token == body.code else {
             let attempts = (token.attempts ?? 0) + 1
-            if attempts >= 5 {
-                try await token.delete(on: req.db)
-            } else {
-                token.attempts = attempts
-                try await token.save(on: req.db)
-            }
+            // Burned codes are kept (used) so they still count toward the
+            // hourly issue cap in forgotPassword.
+            token.attempts = attempts
+            if attempts >= 5 { token.used = true }
+            try await token.save(on: req.db)
             throw Abort(.badRequest, reason: "Invalid or expired code")
         }
 

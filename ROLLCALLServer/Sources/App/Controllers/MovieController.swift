@@ -7,13 +7,16 @@ struct MovieController: RouteCollection {
 
         // Free tier: browsing, searching, and viewing details are always available
         // to any signed-in user (even without a subscription).
+        // Per-account budget: each of these calls quota-limited services
+        // (OMDB / WatchMode / TMDb) that every user shares.
         let movies = protected.grouped("movies")
-        movies.get("search", use: search)
-        movies.get("browse", use: browse)
+        let lookups = movies.grouped(RateLimitMiddleware(limit: 120, window: 60, scope: "movie-lookup", perUser: true))
+        lookups.get("search", use: search)
+        lookups.get("browse", use: browse)
         movies.get("feed", use: feed)
         movies.get("categories", use: categories)
-        movies.get(":imdbID", use: detail)
-        movies.get(":imdbID", "credits", use: credits)
+        lookups.get(":imdbID", use: detail)
+        lookups.get(":imdbID", "credits", use: credits)
 
         // Free: saved-list read/write — keeping your own watchlist is part of
         // the core identity tier, available to every signed-in user.
@@ -49,14 +52,15 @@ struct MovieController: RouteCollection {
         guard let query = req.query[String.self, at: "q"], !query.isEmpty else {
             throw Abort(.badRequest, reason: "Missing query parameter `q`")
         }
-        let page = req.query[Int.self, at: "page"] ?? 1
+        let page = min(max(req.query[Int.self, at: "page"] ?? 1, 1), 100)
         let service = try OMDBService.make(for: req)
         return try await service.search(query: query, page: page)
     }
 
     @Sendable
     func browse(req: Request) async throws -> OMDBSearchResponse {
-        let page = max(req.query[Int.self, at: "page"] ?? 1, 1)
+        // Clamped: page arithmetic downstream would otherwise trap on overflow.
+        let page = min(max(req.query[Int.self, at: "page"] ?? 1, 1), 100)
         let category = req.query[String.self, at: "category"]
         return try await Self.browseMovies(category: category, page: page, req: req)
     }

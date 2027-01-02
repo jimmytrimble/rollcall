@@ -12,10 +12,12 @@ struct CommentController: RouteCollection {
 
         let movieComments = protected.grouped("movies", ":imdbID", "comments")
         movieComments.get(use: list)
-        movieComments.post(use: create)
+        movieComments.grouped(RateLimitMiddleware(limit: 20, window: 60, scope: "comment", perUser: true))
+            .post(use: create)
         movieComments.delete(":commentID", use: delete)
         movieComments.post(":commentID", "like", use: toggleLike)
-        movieComments.post(":commentID", "report", use: report)
+        movieComments.grouped(RateLimitMiddleware(limit: 5, window: 60, scope: "comment-report", perUser: true))
+            .post(":commentID", "report", use: report)
         movieComments.get(":commentID", "replies", use: listReplies)
 
         // Watch progress for series — powers spoiler-safe episode gating.

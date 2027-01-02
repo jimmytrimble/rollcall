@@ -163,4 +163,10 @@ enum SpotlightIndexer {
             index.indexSearchableItems(items)
         }
     }
+
+    /// Removes the watchlist from system search on sign-out.
+    static func clear() {
+        guard CSSearchableIndex.isIndexingAvailable() else { return }
+        CSSearchableIndex.default().deleteSearchableItems(withDomainIdentifiers: [domain])
+    }
 }
